@@ -1,0 +1,111 @@
+<?php
+// path: GPPRAT/admin/modules/vehicle_brands/index.php
+session_start();
+require_once '../../../config/config.php';
+require_once '../../../config/database.php';
+require_once '../../includes/functions.php';
+
+// --- จัดการ POST (เพิ่ม/ลบ/แก้ไข) ---
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $action = $_POST['action'] ?? '';
+    if ($action == 'add' || $action == 'edit') {
+        $name = trim($_POST['name']);
+        $sort_order = (int)$_POST['sort_order'];
+        $status = $_POST['status'];
+        
+        if ($action == 'add') {
+            $stmt = $pdo->prepare("INSERT INTO vehicle_brands (name, sort_order, status) VALUES (?, ?, ?)");
+            $stmt->execute([$name, $sort_order, $status]);
+        } else {
+            $id = (int)$_POST['id'];
+            $stmt = $pdo->prepare("UPDATE vehicle_brands SET name=?, sort_order=?, status=? WHERE id=?");
+            $stmt->execute([$name, $sort_order, $status, $id]);
+        }
+    } elseif ($action == 'delete') {
+        $id = (int)$_POST['id'];
+        $stmt = $pdo->prepare("DELETE FROM vehicle_brands WHERE id=?");
+        $stmt->execute([$id]);
+    }
+    header("Location: index.php");
+    exit();
+}
+
+// โหลดข้อมูลยี่ห้อรถทั้งหมด
+$stmt = $pdo->query("SELECT * FROM vehicle_brands ORDER BY sort_order ASC, name ASC");
+$brands = $stmt->fetchAll();
+
+$page_title = "จัดการยี่ห้อรถ (Vehicle Brands)";
+require_once '../../includes/header.php';
+require_once '../../includes/sidebar.php';
+?>
+
+<div class="p-6 h-screen overflow-y-auto bg-gray-50">
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">จัดการยี่ห้อรถมอเตอร์ไซค์</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-[24px] p-6 shadow-sm border-none md:col-span-1 h-fit">
+                <h2 class="text-lg font-bold mb-4 text-[#e60000]">เพิ่มยี่ห้อใหม่</h2>
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="action" value="add">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-2 ml-3">ชื่อยี่ห้อ (เช่น Honda)</label>
+                        <input type="text" name="name" required class="w-full bg-gray-100 border-none rounded-full px-6 py-3 focus:ring-2 focus:ring-[#e60000] focus:bg-white transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-2 ml-3">ลำดับแสดงผล (น้อยแสดงก่อน)</label>
+                        <input type="number" name="sort_order" value="0" class="w-full bg-gray-100 border-none rounded-full px-6 py-3 focus:ring-2 focus:ring-[#e60000] focus:bg-white transition-all text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-2 ml-3">สถานะ</label>
+                        <select name="status" class="w-full bg-gray-100 border-none rounded-full px-6 py-3 focus:ring-2 focus:ring-[#e60000] focus:bg-white transition-all text-sm">
+                            <option value="active">เปิดใช้งาน</option>
+                            <option value="inactive">ปิดใช้งาน</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-[#e60000] text-white rounded-full py-3 font-bold shadow-lg hover:bg-red-700 transition-colors mt-2">
+                        + บันทึกยี่ห้อรถ
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-[24px] shadow-sm border-none md:col-span-2 overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+                            <th class="p-4 font-bold">ID</th>
+                            <th class="p-4 font-bold">ชื่อยี่ห้อ</th>
+                            <th class="p-4 font-bold">ลำดับ</th>
+                            <th class="p-4 font-bold">สถานะ</th>
+                            <th class="p-4 font-bold text-right">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-sm">
+                        <?php foreach($brands as $b): ?>
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="p-4 font-mono text-gray-400">#<?= $b['id'] ?></td>
+                            <td class="p-4 font-bold text-gray-800"><?= htmlspecialchars($b['name']) ?></td>
+                            <td class="p-4 text-gray-500"><?= $b['sort_order'] ?></td>
+                            <td class="p-4">
+                                <span class="px-3 py-1 text-[11px] font-bold rounded-full <?= $b['status']=='active' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500' ?>">
+                                    <?= $b['status'] ?>
+                                </span>
+                            </td>
+                            <td class="p-4 text-right">
+                                <form method="POST" onsubmit="return confirm('ยืนยันการลบยี่ห้อนี้ (รุ่นรถที่ผูกอยู่จะถูกลบไปด้วย)?');" class="inline">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="id" value="<?= $b['id'] ?>">
+                                    <button type="submit" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:text-[#e60000] hover:bg-red-50 inline-flex items-center justify-center transition-colors">
+                                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<?php require_once '../../includes/footer.php'; ?>
