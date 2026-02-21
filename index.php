@@ -34,7 +34,7 @@ try {
                 ORDER BY p.created_at DESC LIMIT 10";
     $new_arrivals = $pdo->query($sql_new)->fetchAll();
 
-    $articles = $pdo->query("SELECT id, title, category, cover_image, excerpt FROM articles WHERE status = 'active' ORDER BY published_at DESC LIMIT 3")->fetchAll();
+    $articles = $pdo->query("SELECT id, title, category, cover_image, excerpt FROM articles WHERE status = 'active' ORDER BY published_at DESC LIMIT 10")->fetchAll();
 
     // === SOCIAL PROOF: ดึงข้อมูลยอดขายของแต่ละสินค้า ===
     $product_sales = [];
@@ -120,8 +120,12 @@ require_once 'includes/header.php';
     body { overflow-x: hidden; max-width: 100vw; }
     img { max-width: 100%; height: auto; }
     
-    /* Prevent horizontal scroll on mobile */
-    .swiper-container, .swiper-wrapper { overflow-x: visible !important; }
+    /* Swiper: หมวดหมู่ โปรโมชั่น สาระน่ารู้ สินค้าแนะนำ แนะนำรถ - ซ่อน slide ถัดไปไม่ให้โผล่ */
+    .category-slider, .promo-slider, .articles-slider, .recommended-slider, .ai-slider { overflow: hidden; }
+    /* สาระน่ารู้: ป้องกัน content โดนกินขอบ + padding สวย */
+    .articles-slider { width: 100%; max-width: 100%; }
+    .articles-slider .swiper-slide { min-width: 0; height: auto; box-sizing: border-box; }
+    .articles-slider .swiper-wrapper { align-items: stretch; }
     
     /* Hero Banner: ซ่อน slide ถัดไป ไม่ให้เห็นกรอบ/ขอบ */
     #hero-slider .banner-slide {
@@ -397,7 +401,8 @@ require_once 'includes/header.php';
 
 <main class="w-full max-w-[1440px] mx-auto px-3 sm:px-4 md:px-8 pb-12 md:pb-20 font-sans overflow-x-hidden">
     
-    <!-- Hero Banner -->
+    <!-- Hero Banner (มือถือ: pad ซ้ายขวาเท่ากับ search ใช้ค่าเดียวกัน) -->
+    <div class="px-2 md:px-0">
     <section class="mt-4 md:mt-6 relative h-[280px] sm:h-[350px] md:h-[500px] w-full max-w-full rounded-2xl md:rounded-[32px] overflow-hidden shadow-2xl bg-gray-900 group">
         <?php if (!empty($banners)): ?>
             <div id="hero-slider" class="relative w-full h-full overflow-hidden">
@@ -498,9 +503,10 @@ require_once 'includes/header.php';
             </div>
         <?php endif; ?>
     </section>
+    </div>
 
-    <!-- Main Search Box (No Focus Ring) -->
-    <div class="relative -mt-6 md:-mt-8 z-20 max-w-6xl mx-auto px-2 md:px-4 mb-10 md:mb-16">
+    <!-- Main Search Box: มือถือไม่ทับ hero, PC ทับแบบเดิม -->
+    <div class="relative mt-4 md:-mt-8 z-20 max-w-6xl mx-auto px-2 md:px-4 mb-10 md:mb-16">
         <div class="bg-white rounded-2xl md:rounded-2xl md:rounded-[24px] shadow-xl p-4 md:p-6 border border-gray-100 backdrop-blur-xl bg-opacity-95">
             <h3 class="text-gray-800 font-bold mb-3 md:mb-4 flex items-center gap-2 text-base md:text-lg">
                 <span class="material-symbols-outlined text-[#e60000]">search</span> ค้นหาอะไหล่ที่ใช่
@@ -713,35 +719,52 @@ require_once 'includes/header.php';
         <?php endif; ?>
     </section>
     
-    <!-- Articles -->
+    <!-- Articles (สารถน่ารู้) - Slider เหมือนโปรโมชั่น -->
+    <?php if (!empty($articles)): ?>
     <section class="mt-12 md:mt-20 mb-10">
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center justify-between mb-4 md:mb-6">
             <h3 class="text-lg md:text-xl font-bold flex items-center gap-2">
                 <span class="w-1.5 h-6 bg-[#e60000] rounded-full"></span> สาระน่ารู้
             </h3>
-            <a href="articles.php" class="text-[#e60000] text-sm font-bold hover:underline">ดูทั้งหมด</a>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-            <?php foreach($articles as $article):
-                $aImg = !empty($article['cover_image']) ? $article['cover_image'] : 'assets/images/no-image.png';
-            ?>
-            <a href="article-detail.php?id=<?php echo $article['id']; ?>" class="group block bg-white rounded-2xl md:rounded-[24px] overflow-hidden border border-gray-100 shadow-sm hover:shadow-lg transition-shadow">
-                <div class="aspect-video rounded-t-2xl overflow-hidden bg-gray-200 relative">
-                    <img src="<?php echo htmlspecialchars($aImg); ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='assets/images/no-image.png';" loading="lazy">
-                    <?php if(!empty($article['category'])): ?>
-                    <span class="absolute top-3 left-3 bg-white/90 text-[10px] font-bold px-3 py-1 rounded-full shadow-sm text-gray-800"><?php echo htmlspecialchars($article['category']); ?></span>
-                    <?php endif; ?>
+            <div class="flex items-center gap-2">
+                <div class="flex gap-2">
+                    <button class="article-prev w-8 h-8 md:w-9 md:h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all shadow-sm">
+                        <span class="material-symbols-outlined">chevron_left</span>
+                    </button>
+                    <button class="article-next w-8 h-8 md:w-9 md:h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all shadow-sm">
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </button>
                 </div>
-                <div class="p-4">
-                    <h4 class="font-bold text-sm md:text-base text-gray-800 group-hover:text-[#e60000] transition-colors line-clamp-2 mb-1"><?php echo htmlspecialchars($article['title']); ?></h4>
-                    <?php if(!empty($article['excerpt'])): ?>
-                    <p class="text-xs text-gray-400 line-clamp-2 leading-relaxed"><?php echo htmlspecialchars($article['excerpt']); ?></p>
-                    <?php endif; ?>
-                </div>
-            </a>
-            <?php endforeach; ?>
+                <a href="articles.php" class="text-[#e60000] text-sm font-bold hover:underline hidden md:block">ดูทั้งหมด</a>
+            </div>
         </div>
+        <div class="swiper articles-slider w-full">
+            <div class="swiper-wrapper">
+                <?php foreach($articles as $article):
+                    $aImg = !empty($article['cover_image']) ? $article['cover_image'] : 'assets/images/no-image.png';
+                ?>
+                <div class="swiper-slide">
+                    <a href="article-detail.php?id=<?php echo $article['id']; ?>" class="group block bg-white rounded-2xl md:rounded-[24px] overflow-hidden border border-gray-100 shadow-sm hover:shadow-lg transition-shadow h-full">
+                        <div class="aspect-video rounded-t-2xl md:rounded-t-[24px] overflow-hidden bg-gray-200 relative shadow-sm">
+                            <img src="<?php echo htmlspecialchars($aImg); ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.onerror=null; this.src='assets/images/no-image.png';" loading="lazy">
+                            <?php if(!empty($article['category'])): ?>
+                            <span class="absolute top-3 left-3 bg-white/90 text-[10px] font-bold px-3 py-1 rounded-full shadow-sm text-gray-800"><?php echo htmlspecialchars($article['category']); ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="p-4">
+                            <h4 class="font-bold text-sm md:text-base text-gray-800 group-hover:text-[#e60000] transition-colors line-clamp-2 mb-1"><?php echo htmlspecialchars($article['title']); ?></h4>
+                            <?php if(!empty($article['excerpt'])): ?>
+                            <p class="text-xs text-gray-400 line-clamp-2 leading-relaxed"><?php echo htmlspecialchars($article['excerpt']); ?></p>
+                            <?php endif; ?>
+                        </div>
+                    </a>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <a href="articles.php" class="mt-4 text-[#e60000] text-sm font-bold hover:underline block text-center md:hidden">ดูบทความทั้งหมด</a>
     </section>
+    <?php endif; ?>
 
 
 
@@ -836,16 +859,16 @@ function renderProductCard($item, $index = 0, $sales_data = [], $favorites = [])
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // Swiper Sliders
+    // Swiper Sliders (ใช้เลขเต็มเพื่อไม่ให้เห็น slide ถัดไปโผล่)
     new Swiper('.category-slider', {
-        slidesPerView: 2.5, spaceBetween: 8,
+        slidesPerView: 2, spaceBetween: 8,
         navigation: { nextEl: '.cat-next', prevEl: '.cat-prev' },
         breakpoints: { 640: { slidesPerView: 4, spaceBetween: 12 }, 1024: { slidesPerView: 7, spaceBetween: 12 } }
     });
     
     // Promotions Slider
     new Swiper('.promo-slider', {
-        slidesPerView: 1.1,
+        slidesPerView: 1,
         spaceBetween: 12,
         navigation: { nextEl: '.promo-next', prevEl: '.promo-prev' },
         autoplay: {
@@ -854,13 +877,29 @@ document.addEventListener('DOMContentLoaded', () => {
             pauseOnMouseEnter: true
         },
         breakpoints: { 
-            640: { slidesPerView: 2.2, spaceBetween: 16 }, 
+            640: { slidesPerView: 2, spaceBetween: 16 }, 
+            1024: { slidesPerView: 3, spaceBetween: 20 } 
+        }
+    });
+
+    // Articles Slider (สาระน่ารู้) - เหมือนโปรโมชั่น
+    new Swiper('.articles-slider', {
+        slidesPerView: 1,
+        spaceBetween: 12,
+        navigation: { nextEl: '.article-next', prevEl: '.article-prev' },
+        autoplay: {
+            delay: 4000,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true
+        },
+        breakpoints: { 
+            640: { slidesPerView: 2, spaceBetween: 16 }, 
             1024: { slidesPerView: 3, spaceBetween: 20 } 
         }
     });
 
     const recommendedSwiper = new Swiper('.recommended-slider', {
-        slidesPerView: 2.2, spaceBetween: 12,
+        slidesPerView: 2, spaceBetween: 12,
         navigation: { nextEl: '.rec-next', prevEl: '.rec-prev' },
         autoplay: {
             delay: 3000,
@@ -868,7 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pauseOnMouseEnter: true
         },
         loop: true,
-        breakpoints: { 768: { slidesPerView: 3.5, spaceBetween: 16 }, 1280: { slidesPerView: 5, spaceBetween: 16 } },
+        breakpoints: { 768: { slidesPerView: 3, spaceBetween: 16 }, 1280: { slidesPerView: 5, spaceBetween: 16 } },
         on: {
             init: function() {
                 if (typeof GPProductTracker !== 'undefined') {
@@ -887,7 +926,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // AI Recommendation Slider
     new Swiper('.ai-slider', {
-        slidesPerView: 2.2, spaceBetween: 12,
+        slidesPerView: 2, spaceBetween: 12,
         navigation: { nextEl: '.ai-next', prevEl: '.ai-prev' },
         autoplay: {
             delay: 4000,
@@ -895,7 +934,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pauseOnMouseEnter: true
         },
         loop: true,
-        breakpoints: { 768: { slidesPerView: 3.5, spaceBetween: 16 }, 1280: { slidesPerView: 4, spaceBetween: 16 } },
+        breakpoints: { 768: { slidesPerView: 3, spaceBetween: 16 }, 1280: { slidesPerView: 4, spaceBetween: 16 } },
         on: {
             init: function() {
                 if (typeof GPProductTracker !== 'undefined') {
