@@ -138,7 +138,7 @@ $categoryOptions = buildCategoryTreeForDropdown($categories);
     </div>
 
     <!-- Bulk Actions Bar -->
-    <div id="bulkActionsBar" class="hidden bg-gray-800 text-white p-4 rounded-[20px] mb-4 flex items-center justify-between animate-slideIn">
+    <div id="bulkActionsBar" class="hidden bg-[#313131] text-white p-4 rounded-full mb-4 flex items-center justify-between animate-slideIn">
         <div class="flex items-center gap-3">
             <span class="material-symbols-outlined">checklist</span>
             <span class="font-bold">เลือก <span id="selectedCount">0</span> รายการ</span>
@@ -172,7 +172,6 @@ $categoryOptions = buildCategoryTreeForDropdown($categories);
                         </th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">สินค้า</th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">ราคา</th>
-                        <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">สภาพ</th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Stock</th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">ยอดวิว</th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">แนะนำ</th>
@@ -181,7 +180,7 @@ $categoryOptions = buildCategoryTreeForDropdown($categories);
                     </tr>
                 </thead>
                 <tbody id="productTableBody" class="divide-y divide-gray-50">
-                    <tr><td colspan="9" class="p-10 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>
+                    <tr><td colspan="8" class="p-10 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -193,6 +192,14 @@ $categoryOptions = buildCategoryTreeForDropdown($categories);
 <script>
 let currentPage = 1;
 let searchTimer = null;
+
+// Security: Escape HTML to prevent XSS
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
 
 // Initial Load
 document.addEventListener('DOMContentLoaded', () => {
@@ -250,7 +257,7 @@ function renderTable(products) {
     if (products.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="9" class="p-12 text-center text-gray-400">
+                <td colspan="8" class="p-12 text-center text-gray-400">
                     <span class="material-symbols-outlined text-4xl mb-2 text-gray-300 block">search_off</span>
                     <p class="font-medium mt-2">ไม่พบสินค้าตามเงื่อนไข</p>
                 </td>
@@ -261,25 +268,26 @@ function renderTable(products) {
     let html = '';
     products.forEach(p => {
         let statusColor = 'bg-gray-100 text-gray-500';
-        if(p.status === 'active') statusColor = 'bg-gray-800 text-white';
-        else if(p.status === 'sold') statusColor = 'bg-gray-200 text-gray-400 line-through';
+        if(p.status === 'active') statusColor = 'bg-gray-100 text-gray-700';
+        else if(p.status === 'sold') statusColor = 'bg-gray-100 text-gray-400 line-through';
         else if(p.status === 'hidden') statusColor = 'bg-gray-100 text-gray-400';
 
         let originalPriceHtml = p.original_price ? `<span class="text-xs text-gray-400 line-through">฿${p.original_price_fmt}</span>` : '';
         
-        let conditionHtml = p.condition_type === 'new' 
-            ? `<span class="font-bold text-gray-800 bg-gray-100 px-3 py-1 rounded-full text-[10px]">New</span>` 
-            : `<span class="font-bold text-gray-600 bg-gray-100 px-3 py-1 rounded-full text-[10px]">Used ${p.condition_percent}%</span>`;
+        // Condition badge (now shown under product name)
+        let conditionBadge = p.condition_type === 'new' 
+            ? `<span class="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full text-[9px]">NEW</span>` 
+            : `<span class="font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full text-[9px]">USED ${p.condition_percent}%</span>`;
 
         // Stock badge with low stock alert
         const stock = p.stock ?? 1;
         let stockBadge = '';
         if (stock <= 0) {
-            stockBadge = `<span class="px-2 py-1 rounded-full text-[10px] font-bold bg-[#e60000] text-white">หมด</span>`;
+            stockBadge = `<span class="px-3 py-1 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500">หมด</span>`;
         } else if (stock <= 3) {
-            stockBadge = `<span class="px-2 py-1 rounded-full text-[10px] font-bold bg-gray-800 text-white">${stock} <span class="text-[8px]">ใกล้หมด</span></span>`;
+            stockBadge = `<span class="px-3 py-1 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600">${stock} ใกล้หมด</span>`;
         } else {
-            stockBadge = `<span class="text-sm font-bold text-gray-700">${stock}</span>`;
+            stockBadge = `<span class="px-3 py-1 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600">${stock}</span>`;
         }
 
         html += `
@@ -289,16 +297,20 @@ function renderTable(products) {
             </td>
             <td class="p-5">
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-gray-100 overflow-hidden shrink-0">
+                    <a href="../../../product-detail.php?id=${p.id}" target="_blank" class="w-12 h-12 rounded-2xl bg-gray-100 overflow-hidden shrink-0 hover:ring-2 hover:ring-[#e60000] transition-all">
                         <img src="${p.thumb}" class="w-full h-full object-cover" onerror="this.src='../../../assets/images/no-image.png'">
-                    </div>
-                    <div>
-                        <p class="text-sm font-bold text-gray-800 line-clamp-1">${p.name}</p>
-                        <div class="flex items-center gap-2 mt-1">
+                    </a>
+                    <div class="min-w-0">
+                        <a href="../../../product-detail.php?id=${p.id}" target="_blank" class="text-sm font-bold text-gray-800 line-clamp-1 hover:text-[#e60000] hover:underline flex items-center gap-1">
+                            ${escapeHtml(p.name)}
+                            <span class="material-symbols-outlined text-xs text-gray-400">open_in_new</span>
+                        </a>
+                        <div class="flex items-center gap-2 mt-1 flex-wrap">
+                            ${conditionBadge}
                             <span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-bold uppercase tracking-wide">
-                                ${p.brand_name || '-'}
+                                ${escapeHtml(p.brand_name || '-')}
                             </span>
-                            <span class="text-xs text-gray-400">• ${p.category_name || '-'}</span>
+                            <span class="text-[10px] text-gray-400 truncate max-w-[100px]">${escapeHtml(p.category_name || '-')}</span>
                         </div>
                     </div>
                 </div>
@@ -310,7 +322,6 @@ function renderTable(products) {
                     <span class="text-[10px] text-gray-400 opacity-0 group-hover/price:opacity-100 transition-opacity">คลิกแก้ไข</span>
                 </div>
             </td>
-            <td class="p-5">${conditionHtml}</td>
             <td class="p-5">${stockBadge}</td>
             <td class="p-5">
                 <div class="flex items-center gap-1.5 text-gray-600">

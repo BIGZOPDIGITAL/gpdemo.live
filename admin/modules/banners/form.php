@@ -527,7 +527,7 @@ function saveData(e) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            window.location.href = 'index.php';
+            showSuccessPopup();
         } else {
             alert('Error: ' + data.message);
             btn.innerHTML = '<span class="material-symbols-outlined text-sm align-middle mr-1">save</span> บันทึกข้อมูล';
@@ -542,8 +542,49 @@ function saveData(e) {
     });
 }
 
+function showSuccessPopup() {
+    document.getElementById('successModal').classList.remove('hidden');
+}
+
+function continueEditing() {
+    document.getElementById('successModal').classList.add('hidden');
+    location.reload();
+}
+
+function goToList() {
+    window.location.href = 'index.php';
+}
+
 // ===== Init Preview =====
 document.addEventListener('DOMContentLoaded', updatePreview);
 </script>
+
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="continueEditing()"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl text-center" style="animation: fade-in 0.2s ease-out;">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-3xl text-emerald-600">check_circle</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">บันทึกสำเร็จ!</h3>
+            <p class="text-gray-500 mb-6">แบนเนอร์ถูกบันทึกเรียบร้อยแล้ว</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="continueEditing()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">edit</span>
+                    แก้ไขต่อ
+                </button>
+                <button onclick="goToList()" class="px-6 py-3 bg-[#e60000] hover:bg-red-700 text-white rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">list</span>
+                    ไปหน้ารายการ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+</style>
 
 <?php require_once '../../includes/footer.php'; ?>

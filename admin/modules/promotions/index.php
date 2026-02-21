@@ -18,13 +18,13 @@ if (!isset($_SESSION['admin_logged_in'])) {
             <p class="text-sm text-gray-500 font-medium mt-1">แบนเนอร์และโปรโมชั่นทั้งหมดในระบบ</p>
         </div>
         <a href="form.php"
-           class="bg-[#e60000] hover:bg-[#cc0000] text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-red-500/30 transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
+           class="bg-[#e60000] hover:bg-red-700 text-white px-6 py-3 rounded-full font-bold transition-all flex items-center gap-2">
             <span class="material-symbols-outlined">add</span> เพิ่มโปรโมชั่นใหม่
         </a>
     </div>
 
     <!-- Filters -->
-    <div class="bg-white p-8 rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] mb-8">
+    <div class="bg-white p-8 rounded-2xl mb-8">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl">
 
             <div>
@@ -54,7 +54,7 @@ if (!isset($_SESSION['admin_logged_in'])) {
     </div>
 
     <!-- Table -->
-    <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col min-h-[400px]">
+    <div class="bg-white rounded-2xl overflow-hidden flex flex-col min-h-[400px]">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50/50 border-b border-gray-100">
@@ -78,6 +78,14 @@ if (!isset($_SESSION['admin_logged_in'])) {
 <script>
 let currentPage = 1;
 let searchTimer = null;
+
+// Security: Escape HTML to prevent XSS
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
 
 document.addEventListener('DOMContentLoaded', () => loadPromos(1));
 
@@ -108,10 +116,10 @@ function loadPromos(page) {
 }
 
 const DATE_STATUS = {
-    live       : { cls: 'bg-emerald-100 text-emerald-700', label: 'กำลังแสดง' },
-    scheduled  : { cls: 'bg-blue-100 text-blue-700',       label: 'รอแสดง' },
-    expired    : { cls: 'bg-orange-100 text-orange-600',   label: 'หมดอายุ' },
-    inactive   : { cls: 'bg-gray-100 text-gray-400',       label: 'ปิดใช้งาน' },
+    live       : { cls: 'bg-gray-100 text-gray-600', label: 'กำลังแสดง' },
+    scheduled  : { cls: 'bg-gray-100 text-gray-500', label: 'รอแสดง' },
+    expired    : { cls: 'bg-gray-100 text-gray-400', label: 'หมดอายุ' },
+    inactive   : { cls: 'bg-gray-100 text-gray-400', label: 'ปิดใช้งาน' },
 };
 
 function renderTable(promos) {
@@ -146,8 +154,8 @@ function renderTable(promos) {
                         ${thumbHtml}
                     </div>
                     <div>
-                        <p class="text-sm font-bold text-gray-800 line-clamp-1">${p.title}</p>
-                        <p class="text-xs text-gray-400 mt-0.5">${p.subtitle || '—'}</p>
+                        <p class="text-sm font-bold text-gray-800 line-clamp-1">${escapeHtml(p.title)}</p>
+                        <p class="text-xs text-gray-400 mt-0.5">${escapeHtml(p.subtitle || '—')}</p>
                         ${linkHtml}
                     </div>
                 </div>
@@ -177,11 +185,11 @@ function renderTable(promos) {
             <td class="p-5 pr-8 text-right">
                 <div class="flex items-center justify-end gap-2">
                     <a href="form.php?id=${p.id}"
-                       class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all shadow-sm">
+                       class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all">
                         <span class="material-symbols-outlined text-[18px]">edit</span>
                     </a>
                     <button onclick="deleteItem(${p.id})"
-                            class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-red-500 hover:text-white transition-all shadow-sm">
+                            class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-red-500 hover:text-white transition-all">
                         <span class="material-symbols-outlined text-[18px]">delete</span>
                     </button>
                 </div>
@@ -207,7 +215,7 @@ function renderPagination(pg) {
 
     if (pg.total_pages > 1) {
         html += `<button onclick="loadPromos(${pg.current_page - 1})"
-                 class="px-4 py-2 rounded-full text-sm font-bold transition-all ${pg.current_page > 1 ? 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 shadow-sm' : 'bg-gray-50 text-gray-300 border border-gray-100 cursor-not-allowed'}"
+                 class="px-4 py-2 rounded-full text-sm font-bold transition-all ${pg.current_page > 1 ? 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50' : 'bg-gray-50 text-gray-300 border border-gray-100 cursor-not-allowed'}"
                  ${pg.current_page <= 1 ? 'disabled' : ''}>Prev</button>`;
 
         let startPage = Math.max(1, pg.current_page - 2);
@@ -222,7 +230,7 @@ function renderPagination(pg) {
         }
 
         html += `<button onclick="loadPromos(${pg.current_page + 1})"
-                 class="px-4 py-2 rounded-full text-sm font-bold ml-1 transition-all ${pg.current_page < pg.total_pages ? 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 shadow-sm' : 'bg-gray-50 text-gray-300 border border-gray-100 cursor-not-allowed'}"
+                 class="px-4 py-2 rounded-full text-sm font-bold ml-1 transition-all ${pg.current_page < pg.total_pages ? 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50' : 'bg-gray-50 text-gray-300 border border-gray-100 cursor-not-allowed'}"
                  ${pg.current_page >= pg.total_pages ? 'disabled' : ''}>Next</button>`;
     }
 

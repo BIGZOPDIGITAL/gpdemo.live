@@ -1642,6 +1642,8 @@ function toggleAccordion(id) {
         chatInput.disabled = true;
 
         const formData = new FormData();
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        formData.append('csrf_token', csrfToken);
         formData.append('product_id', productId);
         formData.append('message', message);
 

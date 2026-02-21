@@ -25,17 +25,19 @@ $assets_path = "../../../assets";
     /* Custom Tab Style */
     .tab-btn { 
         transition: all 0.2s ease; 
-        color: #475569; 
+        color: #374151; 
+    }
+    .tab-btn .material-symbols-outlined {
+        color: #9ca3af;
     }
     .tab-btn:hover {
-        background-color: #f1f5f9; 
+        background-color: #f3f4f6; 
     }
     .tab-btn.active {
-        background-color: #e60000 !important; /* ปรับสีเป็นแดงตาม Theme RideDeal */
+        background-color: #e60000 !important;
         color: white !important;
-        box-shadow: 0 4px 6px -1px rgba(220, 38, 38, 0.2);
     }
-    .tab-btn.active i { color: white !important; }
+    .tab-btn.active .material-symbols-outlined { color: white !important; }
     
     /* Summernote Overrides */
     .note-editor.note-frame {
@@ -123,14 +125,13 @@ $assets_path = "../../../assets";
 	textarea { min-height :  250px !important; }
 </style>
 
-<div class="p-6 bg-[#f8fafc] min-h-screen"> <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
-            <span class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-lg">
-                <span class="material-symbols-outlined">settings</span>
-            </span>
+<div class="p-6 md:p-8 bg-[#f8fafc] min-h-screen font-sans">
+    <div class="mb-6">
+        <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2">
+            <span class="material-symbols-outlined text-gray-400">settings</span>
             <?php echo $page_title; ?>
         </h1>
-        <p class="text-slate-500 text-sm mt-1 ml-14">จัดการข้อมูลเว็บไซต์ นโยบาย และ SEO</p>
+        <p class="text-gray-500 text-sm font-medium mt-1">จัดการข้อมูลเว็บไซต์ นโยบาย และ SEO</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -175,7 +176,7 @@ $assets_path = "../../../assets";
         </div>
 
         <div class="lg:col-span-3">
-            <div class="bg-white dark:bg-slate-800 p-8 rounded-[20px] shadow-sm relative min-h-[500px]">
+            <div class="bg-white p-8 rounded-2xl relative min-h-[500px]">
                 
                 <div id="loadingOverlay" class="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center hidden">
                     <span class="material-symbols-outlined animate-spin text-red-500 text-3xl">refresh</span>
@@ -184,37 +185,37 @@ $assets_path = "../../../assets";
                 <form id="settingsForm" enctype="multipart/form-data" autocomplete="off">
                     
                     <div id="content-general" class="tab-content space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">ข้อมูลทั่วไปของเว็บไซต์</h3>
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">ข้อมูลทั่วไปของเว็บไซต์</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label class="block text-sm text-slate-500 mb-1">ชื่อเว็บไซต์ (Site Name)</label>
-                                <input type="text" name="site_name" class="w-full font-bold bg-slate-50 border-0 rounded-full px-4 py-2.5">
+                                <label class="block text-sm text-gray-500 mb-1">ชื่อเว็บไซต์ (Site Name)</label>
+                                <input type="text" name="site_name" class="w-full font-bold bg-gray-50 border-0 rounded-full px-4 py-2.5">
                             </div>
                             <div>
-                                 <label class="block text-sm text-slate-500 mb-1">สโลแกน (Tagline)</label>
-                                 <input type="text" name="site_tagline" class="w-full bg-slate-50 border-0 rounded-lg px-4 py-2.5">
+                                 <label class="block text-sm text-gray-500 mb-1">สโลแกน (Tagline)</label>
+                                 <input type="text" name="site_tagline" class="w-full bg-gray-50 border-0 rounded-lg px-4 py-2.5">
                             </div>
                             <div class="md:col-span-2">
-                                 <label class="block text-sm text-slate-500 mb-1">คำอธิบายเว็บไซต์ (Site Description)</label>
-                                 <textarea name="site_description" rows="3" class="w-full bg-slate-50 border-0 rounded-lg px-4 py-2.5" style="height:100px !important;"></textarea>
+                                 <label class="block text-sm text-gray-500 mb-1">คำอธิบายเว็บไซต์ (Site Description)</label>
+                                 <textarea name="site_description" rows="3" class="w-full bg-gray-50 border-0 rounded-lg px-4 py-2.5" style="height:100px !important;"></textarea>
                             </div>
                             <div>
-                                <label class="block text-sm text-slate-500 mb-1">ค่า Commission (%)</label>
-                                <input type="number" name="commission_rate" step="0.01" class="w-full bg-slate-50 border-0 rounded-full px-4 py-2.5">
+                                <label class="block text-sm text-gray-500 mb-1">ค่า Commission (%)</label>
+                                <input type="number" name="commission_rate" step="0.01" class="w-full bg-gray-50 border-0 rounded-full px-4 py-2.5">
                             </div>
                             
                             <div class="md:col-span-2 border-t pt-4">
-                                 <label class="block text-sm font-bold text-slate-700 mb-2">โลโก้หลัก (Main Logo)</label>
+                                 <label class="block text-sm font-bold text-gray-700 mb-2">โลโก้หลัก (Main Logo)</label>
                                  <div class="flex items-center gap-4">
-                                     <div class="w-24 h-24 bg-slate-50 rounded-lg border border-dashed border-slate-300 flex items-center justify-center overflow-hidden relative">
+                                     <div class="w-24 h-24 bg-gray-50 rounded-lg border border-dashed border-gray-300 flex items-center justify-center overflow-hidden relative">
                                          <img id="logoPreview" src="<?php echo $assets_path; ?>/images/no-image.png" class="w-full h-full object-contain p-2">
                                      </div>
                                      <div>
                                          <input type="file" name="site_logo" id="logoInput" class="hidden" accept="image/*" onchange="previewImage(this, 'logoPreview')">
-                                         <button type="button" onclick="document.getElementById('logoInput').click()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-sm transition-colors">
+                                         <button type="button" onclick="document.getElementById('logoInput').click()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-sm transition-colors">
                                              <span class="material-symbols-outlined align-middle text-sm mr-1">upload</span> เลือกไฟล์
                                          </button>
-                                         <p class="text-xs text-slate-400 mt-2">ไฟล์ PNG, JPG (พื้นหลังใสแนะนำ)</p>
+                                         <p class="text-xs text-gray-400 mt-2">ไฟล์ PNG, JPG (พื้นหลังใสแนะนำ)</p>
                                      </div>
                                  </div>
                             </div>
@@ -224,68 +225,68 @@ $assets_path = "../../../assets";
                     </div>
 
                     <div id="content-about" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">ข้อมูลเกี่ยวกับเรา (About Us)</h3>
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">ข้อมูลเกี่ยวกับเรา (About Us)</h3>
                         <div class="grid grid-cols-1 gap-6">
                             <div>
-                                <label class="block text-sm font-bold text-slate-700 mb-2">เนื้อหาหน้า "เกี่ยวกับเรา"</label>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">เนื้อหาหน้า "เกี่ยวกับเรา"</label>
                                 <textarea name="about_us" class="summernote"></textarea>
                             </div>
                         </div>
                     </div>
 
                     <div id="content-contact" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">ช่องทางการติดต่อ</h3>
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">ช่องทางการติดต่อ</h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div><label class="block text-sm text-slate-500 mb-1">เบอร์โทรศัพท์</label><input type="text" name="contact_phone" class="w-full bg-slate-50 border-0 rounded-full px-4 py-2.5"></div>
-                            <div><label class="block text-sm text-slate-500 mb-1">อีเมลติดต่อ</label><input type="text" name="contact_email" class="w-full bg-slate-50 border-0 rounded-full px-4 py-2.5"></div>
-                            <div><label class="block text-sm text-slate-500 mb-1">Line ID / Link</label><input type="text" name="social_line" class="w-full bg-slate-50 border-0 rounded-full px-4 py-2.5"></div>
-                            <div><label class="block text-sm text-slate-500 mb-1">Facebook URL</label><input type="text" name="social_facebook" class="w-full bg-slate-50 border-0 rounded-full px-4 py-2.5"></div>
+                            <div><label class="block text-sm text-gray-500 mb-1">เบอร์โทรศัพท์</label><input type="text" name="contact_phone" class="w-full bg-gray-50 border-0 rounded-full px-4 py-2.5"></div>
+                            <div><label class="block text-sm text-gray-500 mb-1">อีเมลติดต่อ</label><input type="text" name="contact_email" class="w-full bg-gray-50 border-0 rounded-full px-4 py-2.5"></div>
+                            <div><label class="block text-sm text-gray-500 mb-1">Line ID / Link</label><input type="text" name="social_line" class="w-full bg-gray-50 border-0 rounded-full px-4 py-2.5"></div>
+                            <div><label class="block text-sm text-gray-500 mb-1">Facebook URL</label><input type="text" name="social_facebook" class="w-full bg-gray-50 border-0 rounded-full px-4 py-2.5"></div>
                             <div class="md:col-span-2">
-                                <label class="block text-sm text-slate-500 mb-1">ที่อยู่ (Address)</label>
-                                <textarea name="contact_address" rows="3" class="w-full bg-slate-50 border-0 rounded-lg px-4 py-2.5"></textarea>
+                                <label class="block text-sm text-gray-500 mb-1">ที่อยู่ (Address)</label>
+                                <textarea name="contact_address" rows="3" class="w-full bg-gray-50 border-0 rounded-lg px-4 py-2.5"></textarea>
                             </div>
                             <div class="md:col-span-2">
-                                <label class="block text-sm text-slate-500 mb-1">Google Map Embed Code</label>
-                                <textarea name="google_map_embed" rows="3" class="w-full font-mono text-xs text-slate-500 bg-slate-50 border-0 rounded-lg px-4 py-2.5"></textarea>
+                                <label class="block text-sm text-gray-500 mb-1">Google Map Embed Code</label>
+                                <textarea name="google_map_embed" rows="3" class="w-full font-mono text-xs text-gray-500 bg-gray-50 border-0 rounded-lg px-4 py-2.5"></textarea>
                             </div>
                         </div>
                     </div>
 
                     <div id="content-seo" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">การตั้งค่า SEO</h3>
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">การตั้งค่า SEO</h3>
                         <div class="space-y-4">
-                            <div><label class="block text-sm text-slate-500 mb-1">Meta Title</label><input type="text" name="seo_title" class="w-full bg-slate-50 border-0 rounded-lg px-4 py-2.5"></div>
-                            <div><label class="block text-sm text-slate-500 mb-1">Meta Keywords</label><input type="text" name="seo_keywords" class="w-full bg-slate-50 border-0 rounded-lg px-4 py-2.5"></div>
-                            <div><label class="block text-sm text-slate-500 mb-1">Meta Description</label><textarea name="seo_description" rows="4" class="w-full bg-slate-50 border-0 rounded-lg px-4 py-2.5"></textarea></div>
+                            <div><label class="block text-sm text-gray-500 mb-1">Meta Title</label><input type="text" name="seo_title" class="w-full bg-gray-50 border-0 rounded-lg px-4 py-2.5"></div>
+                            <div><label class="block text-sm text-gray-500 mb-1">Meta Keywords</label><input type="text" name="seo_keywords" class="w-full bg-gray-50 border-0 rounded-lg px-4 py-2.5"></div>
+                            <div><label class="block text-sm text-gray-500 mb-1">Meta Description</label><textarea name="seo_description" rows="4" class="w-full bg-gray-50 border-0 rounded-lg px-4 py-2.5"></textarea></div>
                         </div>
                     </div>
 
                     <div id="content-legal" class="tab-content hidden space-y-8">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">นโยบายและข้อกำหนด</h3>
-                        <div><label class="block text-sm font-bold text-slate-700 mb-2">นโยบายความเป็นส่วนตัว</label><textarea id="policy_privacy" name="policy_privacy" class="summernote"></textarea></div>
-                        <div><label class="block text-sm font-bold text-slate-700 mb-2">เงื่อนไขการใช้งาน</label><textarea id="policy_terms" name="policy_terms" class="summernote"></textarea></div>
-                        <div><label class="block text-sm font-bold text-slate-700 mb-2">นโยบายคุกกี้</label><textarea id="policy_cookies" name="policy_cookies" class="summernote"></textarea></div>
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">นโยบายและข้อกำหนด</h3>
+                        <div><label class="block text-sm font-bold text-gray-700 mb-2">นโยบายความเป็นส่วนตัว</label><textarea id="policy_privacy" name="policy_privacy" class="summernote"></textarea></div>
+                        <div><label class="block text-sm font-bold text-gray-700 mb-2">เงื่อนไขการใช้งาน</label><textarea id="policy_terms" name="policy_terms" class="summernote"></textarea></div>
+                        <div><label class="block text-sm font-bold text-gray-700 mb-2">นโยบายคุกกี้</label><textarea id="policy_cookies" name="policy_cookies" class="summernote"></textarea></div>
                     </div>
                     
                     <div id="content-api" class="tab-content hidden space-y-6">
-						<h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">การเชื่อมต่อระบบภายนอก (API)</h3>
+						<h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">การเชื่อมต่อระบบภายนอก (API)</h3>
 						
-                        <div class="bg-slate-50 border border-white rounded-xl p-6 mb-6">
+                        <div class="bg-gray-50 border border-white rounded-xl p-6 mb-6">
 							<div class="flex items-start gap-4">
-								<div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-2xl">✨</div>
+								<div class="w-12 h-12 bg-white rounded-full flex items-center justify-center  text-2xl">✨</div>
 								<div>
-									<h4 class="font-bold text-slate-800 text-lg">OPEN AI</h4>
-									<p class="text-sm text-slate-600 mt-1">ใช้สำหรับการเขียนบทความและสร้างรูปภาพ</p>
+									<h4 class="font-bold text-gray-800 text-lg">OPEN AI</h4>
+									<p class="text-sm text-gray-600 mt-1">ใช้สำหรับการเขียนบทความและสร้างรูปภาพ</p>
 								</div>
 							</div>
 							<div class="mt-6">
-								<label class="block text-sm font-bold text-slate-700 mb-2">OpenAI API Key</label>
+								<label class="block text-sm font-bold text-gray-700 mb-2">OpenAI API Key</label>
 								<div class="relative">
 									<input type="password" autocomplete="new-password" name="openai_api_key" id="openaiKeyInput" 
-										   class="w-full bg-white border-0 rounded-lg px-4 py-3 pr-12 shadow-sm focus:ring-2 focus:ring-blue-200 transition-all" 
+										   class="w-full bg-white border-0 rounded-lg px-4 py-3 pr-12  focus:ring-2 focus:ring-blue-200 transition-all" 
 										   placeholder="sk-proj-...">
 									<button type="button" onclick="toggleApiKeyVisibility('openaiKeyInput', 'toggleIcon')" 
-											class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 p-2">
+											class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 p-2">
 										<span class="material-symbols-outlined text-sm" id="toggleIcon">visibility</span>
 									</button>
 								</div>
@@ -308,22 +309,22 @@ $assets_path = "../../../assets";
 							</div>
 						</div>
 
-                        <div class="bg-slate-50 border border-white rounded-xl p-6 mb-6">
+                        <div class="bg-gray-50 border border-white rounded-xl p-6 mb-6">
 							<div class="flex items-start gap-4 mb-4">
 								<div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xl"><span class="material-symbols-outlined">stars</span></div>
 								<div>
-									<h4 class="font-bold text-slate-800 text-lg">Google Gemini</h4>
-									<p class="text-sm text-slate-500">โมเดล Gemini 2.5 Flash</p>
+									<h4 class="font-bold text-gray-800 text-lg">Google Gemini</h4>
+									<p class="text-sm text-gray-500">โมเดล Gemini 2.5 Flash</p>
 								</div>
 							</div>
 							<div class="pl-0 md:pl-14">
-								<label class="block text-sm font-bold text-slate-700 mb-2">Gemini API Key</label>
+								<label class="block text-sm font-bold text-gray-700 mb-2">Gemini API Key</label>
 								<div class="relative">
 									<input type="password" name="gemini_api_key" id="googleGeminiInput" 
-										   class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 pr-12 focus:ring-2 focus:ring-blue-200 focus:border-blue-400 transition-all" 
+										   class="w-full bg-gray-50 border border-slate-200 rounded-lg px-4 py-3 pr-12 focus:ring-2 focus:ring-blue-200 focus:border-blue-400 transition-all" 
 										   placeholder="AIzaSy...">
 									<button type="button" onclick="toggleApiKeyVisibility('googleGeminiInput', 'googleGeminiIcon')" 
-											class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 p-2">
+											class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 p-2">
 										<span class="material-symbols-outlined text-sm" id="googleGeminiIcon">visibility</span>
 									</button>
 								</div>
@@ -332,17 +333,17 @@ $assets_path = "../../../assets";
 					</div>
 
                     <div id="content-aidb" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">ตั้งค่าฐานข้อมูลสำหรับ AI (Read-Only)</h3>
-                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-6 mb-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">ตั้งค่าฐานข้อมูลสำหรับ AI (Read-Only)</h3>
+                        <div class="bg-gray-50 border border-slate-200 rounded-xl p-6 mb-6">
                             <div class="pl-0 md:pl-14 space-y-4">
-                                <div><label class="block text-sm font-bold text-slate-700 mb-2">Hostname / Port</label><input type="text" name="ai_db_host" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="localhost:3306" value="localhost:3306"></div>
-                                <div><label class="block text-sm font-bold text-slate-700 mb-2">Database Name</label><input type="text" name="ai_db_name" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="db_name"></div>
-                                <div><label class="block text-sm font-bold text-slate-700 mb-2">Username</label><input type="text" name="ai_db_user" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="db_user_read"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 mb-2">Hostname / Port</label><input type="text" name="ai_db_host" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="localhost:3306" value="localhost:3306"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 mb-2">Database Name</label><input type="text" name="ai_db_name" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="db_name"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 mb-2">Username</label><input type="text" name="ai_db_user" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="db_user_read"></div>
                                 <div>
-                                    <label class="block text-sm font-bold text-slate-700 mb-2">Password</label>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Password</label>
                                     <div class="relative">
                                         <input type="password" name="ai_db_pass" id="aiDbPassInput" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3 pr-12" placeholder="••••••••">
-                                        <button type="button" onclick="toggleApiKeyVisibility('aiDbPassInput', 'aiDbPassIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                        <button type="button" onclick="toggleApiKeyVisibility('aiDbPassInput', 'aiDbPassIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
                                             <span class="material-symbols-outlined text-sm" id="aiDbPassIcon">visibility</span>
                                         </button>
                                     </div>
@@ -352,32 +353,32 @@ $assets_path = "../../../assets";
                     </div>
 
                     <div id="content-email" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">ตั้งค่าอีเมล (SMTP)</h3>
-                        <div class="bg-slate-50 border border-white rounded-xl p-6 mb-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">ตั้งค่าอีเมล (SMTP)</h3>
+                        <div class="bg-gray-50 border border-white rounded-xl p-6 mb-6">
                             <div class="pl-0 md:pl-14 space-y-4">
-                                <div><label class="block text-sm font-bold text-slate-700 mb-2">SMTP Host</label><input type="text" name="smtp_host" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="mail.yourdomain.com"></div>
-                                <div><label class="block text-sm font-bold text-slate-700 mb-2">SMTP Port</label><input type="number" name="smtp_port" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="465"></div>
-                                <div><label class="block text-sm font-bold text-slate-700 mb-2">SMTP Username</label><input type="text" name="smtp_user" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="noreply@domain.com"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 mb-2">SMTP Host</label><input type="text" name="smtp_host" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="mail.yourdomain.com"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 mb-2">SMTP Port</label><input type="number" name="smtp_port" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="465"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 mb-2">SMTP Username</label><input type="text" name="smtp_user" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="noreply@domain.com"></div>
                                 <div>
-                                    <label class="block text-sm font-bold text-slate-700 mb-2">SMTP Password</label>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">SMTP Password</label>
                                     <div class="relative">
                                         <input type="password" name="smtp_pass" id="smtpPassInput" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3 pr-12" placeholder="••••••••">
-                                        <button type="button" onclick="toggleApiKeyVisibility('smtpPassInput', 'smtpPassIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                        <button type="button" onclick="toggleApiKeyVisibility('smtpPassInput', 'smtpPassIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
                                             <span class="material-symbols-outlined text-sm" id="smtpPassIcon">visibility</span>
                                         </button>
                                     </div>
                                 </div>
-                                <div><label class="block text-sm font-bold text-slate-700 mb-2">From Email</label><input type="text" name="smtp_from" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="Admin <noreply@domain.com>"></div>
+                                <div><label class="block text-sm font-bold text-gray-700 mb-2">From Email</label><input type="text" name="smtp_from" class="w-full bg-white border border-slate-200 rounded-full px-4 py-3" placeholder="Admin <noreply@domain.com>"></div>
                             </div>
                         </div>
                     </div>
 
                     <!-- ★ NEW: Easy Slip API Settings - Capsule Design -->
                     <div id="content-easyslip" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">Easy Slip - ตรวจสอบสลิปโอนเงิน</h3>
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Easy Slip - ตรวจสอบสลิปโอนเงิน</h3>
                         
                         <!-- Enable/Disable Toggle -->
-                        <div class="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-[24px] p-6 mb-6 shadow-[0_4px_20px_rgba(0,0,0,0.08)] flex justify-between items-center">
+                        <div class="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-2xl p-6 mb-6 flex justify-between items-center">
                             <div class="flex items-start gap-4">
                                 <div class="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center text-2xl backdrop-blur-sm">
                                     <span class="material-symbols-outlined">verified_user</span>
@@ -396,18 +397,18 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- API Key -->
-                        <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 mb-6">
+                        <div class="bg-white rounded-2xl border border-gray-100 p-6 mb-6">
                             <div class="flex items-start gap-4 mb-4">
                                 <div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xl">
                                     <span class="material-symbols-outlined">key</span>
                                 </div>
                                 <div>
-                                    <h4 class="font-bold text-slate-800 text-lg">API Configuration</h4>
-                                    <p class="text-sm text-slate-500">สมัครได้ที่ <a href="https://easyslip.com" target="_blank" class="text-blue-600 hover:underline">easyslip.com</a></p>
+                                    <h4 class="font-bold text-gray-800 text-lg">API Configuration</h4>
+                                    <p class="text-sm text-gray-500">สมัครได้ที่ <a href="https://easyslip.com" target="_blank" class="text-blue-600 hover:underline">easyslip.com</a></p>
                                 </div>
                             </div>
                             <div class="pl-0 md:pl-14">
-                                <label class="block text-sm font-bold text-slate-700 mb-2">Easy Slip API Key (Bearer Token)</label>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Easy Slip API Key (Bearer Token)</label>
                                 <div class="relative">
                                     <input type="password" 
                                            autocomplete="new-password" 
@@ -417,30 +418,30 @@ $assets_path = "../../../assets";
                                            placeholder="ey...">
                                     <button type="button" 
                                             onclick="toggleApiKeyVisibility('easyslipKeyInput', 'easyslipIcon')" 
-                                            class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-100 hover:bg-blue-50 text-slate-400 hover:text-blue-600 rounded-full flex items-center justify-center transition-all">
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-100 hover:bg-blue-50 text-gray-400 hover:text-blue-600 rounded-full flex items-center justify-center transition-all">
                                         <span class="material-symbols-outlined text-sm" id="easyslipIcon">visibility</span>
                                     </button>
                                 </div>
-                                <p class="text-xs text-slate-400 mt-2 ml-1">💡 API Key จะถูกเข้ารหัสก่อนบันทึกลง Database</p>
+                                <p class="text-xs text-gray-400 mt-2 ml-1">💡 API Key จะถูกเข้ารหัสก่อนบันทึกลง Database</p>
                             </div>
                         </div>
 
                         <!-- Check Duplicate Option -->
-                        <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 mb-6">
+                        <div class="bg-white rounded-2xl border border-gray-100 p-6 mb-6">
                             <div class="flex items-start gap-4">
                                 <div class="w-10 h-10 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-xl shrink-0">
                                     <span class="material-symbols-outlined">content_copy</span>
                                 </div>
                                 <div class="flex-1">
-                                    <h4 class="font-bold text-slate-800 text-lg mb-1">ตรวจสอบสลิปซ้ำ</h4>
-                                    <p class="text-sm text-slate-500 mb-4">ป้องกันการใช้สลิปเดิมซ้ำหลายครั้ง</p>
+                                    <h4 class="font-bold text-gray-800 text-lg mb-1">ตรวจสอบสลิปซ้ำ</h4>
+                                    <p class="text-sm text-gray-500 mb-4">ป้องกันการใช้สลิปเดิมซ้ำหลายครั้ง</p>
                                     
                                     <label class="flex items-center gap-3 cursor-pointer group">
                                         <div class="relative">
                                             <input type="checkbox" name="easyslip_check_duplicate" value="1" class="sr-only peer">
                                             <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
                                         </div>
-                                        <span class="text-sm font-medium text-slate-700 group-hover:text-blue-600 transition-colors">
+                                        <span class="text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors">
                                             เปิดใช้งานการตรวจสอบสลิปซ้ำ (แนะนำ)
                                         </span>
                                     </label>
@@ -449,7 +450,7 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- Info Box -->
-                        <div class="bg-blue-50 border-2 border-blue-200 rounded-[24px] p-5">
+                        <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-5">
                             <div class="flex items-start gap-3">
                                 <span class="material-symbols-outlined text-blue-600 text-2xl shrink-0">info</span>
                                 <div class="text-sm text-blue-900">
@@ -466,17 +467,17 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- Pricing Info -->
-                        <div class="bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 rounded-[24px] p-5">
+                        <div class="bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 rounded-2xl p-5">
                             <div class="flex items-start gap-3">
-                                <span class="material-symbols-outlined text-slate-600 text-2xl shrink-0">payments</span>
-                                <div class="text-sm text-slate-700">
+                                <span class="material-symbols-outlined text-gray-600 text-2xl shrink-0">payments</span>
+                                <div class="text-sm text-gray-700">
                                     <p class="font-bold mb-2">💰 ราคาแพ็กเกจ Easy Slip (อ้างอิง):</p>
                                     <ul class="space-y-1">
                                         <li>• Starter: <strong>299 บาท/เดือน</strong> (500 ครั้ง)</li>
                                         <li>• Pro: <strong>899 บาท/เดือน</strong> (2,000 ครั้ง)</li>
                                         <li>• Enterprise: ติดต่อสอบถาม</li>
                                     </ul>
-                                    <p class="text-xs text-slate-500 mt-3">
+                                    <p class="text-xs text-gray-500 mt-3">
                                         📌 สมัครและดูราคาล่าสุด: <a href="https://easyslip.com/pricing" target="_blank" class="text-blue-600 hover:underline font-semibold">easyslip.com/pricing</a>
                                     </p>
                                 </div>
@@ -486,13 +487,13 @@ $assets_path = "../../../assets";
 
                     <!-- ===== OAUTH LOGIN SETTINGS TAB ===== -->
                     <div id="content-oauth" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2 flex items-center gap-2">
                             <span class="material-symbols-outlined text-blue-500">key</span>
                             ตั้งค่า OAuth Login (Google & LINE)
                         </h3>
 
                         <!-- Google OAuth Section -->
-                        <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 mb-6">
+                        <div class="bg-white rounded-2xl border border-gray-100 p-6 mb-6">
                             <div class="flex items-start justify-between mb-6">
                                 <div class="flex items-start gap-4">
                                     <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
@@ -504,8 +505,8 @@ $assets_path = "../../../assets";
                                         </svg>
                                     </div>
                                     <div>
-                                        <h4 class="font-bold text-slate-800 text-lg mb-1">Google OAuth</h4>
-                                        <p class="text-sm text-slate-500">เข้าสู่ระบบผ่าน Google Account</p>
+                                        <h4 class="font-bold text-gray-800 text-lg mb-1">Google OAuth</h4>
+                                        <p class="text-sm text-gray-500">เข้าสู่ระบบผ่าน Google Account</p>
                                     </div>
                                 </div>
                                 <!-- Toggle Switch -->
@@ -518,17 +519,17 @@ $assets_path = "../../../assets";
                             <div class="space-y-4 pl-0 md:pl-16">
                                 <!-- Google Client ID -->
                                 <div>
-                                    <label class="block text-sm font-bold text-slate-700 mb-2">Google Client ID</label>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Google Client ID</label>
                                     <input type="text" 
                                            name="google_client_id" 
                                            class="w-full bg-gray-100 border-none rounded-full px-6 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all font-mono text-sm" 
                                            placeholder="xxxxx.apps.googleusercontent.com">
-                                    <p class="text-xs text-slate-400 mt-2 ml-1">📌 สร้างได้ที่ <a href="https://console.cloud.google.com/" target="_blank" class="text-blue-600 hover:underline">Google Cloud Console</a></p>
+                                    <p class="text-xs text-gray-400 mt-2 ml-1">📌 สร้างได้ที่ <a href="https://console.cloud.google.com/" target="_blank" class="text-blue-600 hover:underline">Google Cloud Console</a></p>
                                 </div>
 
                                 <!-- Google Client Secret -->
                                 <div>
-                                    <label class="block text-sm font-bold text-slate-700 mb-2">Google Client Secret</label>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Google Client Secret</label>
                                     <div class="relative">
                                         <input type="password" 
                                                autocomplete="new-password"
@@ -538,14 +539,14 @@ $assets_path = "../../../assets";
                                                placeholder="GOCSPX-xxxxx">
                                         <button type="button" 
                                                 onclick="toggleApiKeyVisibility('googleSecretInput', 'googleSecretIcon')" 
-                                                class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-100 hover:bg-blue-50 text-slate-400 hover:text-blue-600 rounded-full flex items-center justify-center transition-all">
+                                                class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-100 hover:bg-blue-50 text-gray-400 hover:text-blue-600 rounded-full flex items-center justify-center transition-all">
                                             <span class="material-symbols-outlined text-sm" id="googleSecretIcon">visibility</span>
                                         </button>
                                     </div>
                                 </div>
 
                                 <!-- Redirect URI Info -->
-                                <div class="bg-blue-50 border border-blue-100 rounded-[20px] p-4">
+                                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4">
                                     <div class="flex gap-3">
                                         <span class="material-symbols-outlined text-blue-600 text-xl shrink-0">info</span>
                                         <div class="flex-1 text-sm">
@@ -561,7 +562,7 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- LINE OAuth Section -->
-                        <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 mb-6">
+                        <div class="bg-white rounded-2xl border border-gray-100 p-6 mb-6">
                             <div class="flex items-start justify-between mb-6">
                                 <div class="flex items-start gap-4">
                                     <div class="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center shrink-0">
@@ -570,8 +571,8 @@ $assets_path = "../../../assets";
                                         </svg>
                                     </div>
                                     <div>
-                                        <h4 class="font-bold text-slate-800 text-lg mb-1">LINE Login</h4>
-                                        <p class="text-sm text-slate-500">เข้าสู่ระบบผ่าน LINE Account</p>
+                                        <h4 class="font-bold text-gray-800 text-lg mb-1">LINE Login</h4>
+                                        <p class="text-sm text-gray-500">เข้าสู่ระบบผ่าน LINE Account</p>
                                     </div>
                                 </div>
                                 <!-- Toggle Switch -->
@@ -584,17 +585,17 @@ $assets_path = "../../../assets";
                             <div class="space-y-4 pl-0 md:pl-16">
                                 <!-- LINE Channel ID -->
                                 <div>
-                                    <label class="block text-sm font-bold text-slate-700 mb-2">LINE Channel ID</label>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">LINE Channel ID</label>
                                     <input type="text" 
                                            name="line_channel_id" 
                                            class="w-full bg-gray-100 border-none rounded-full px-6 py-3 focus:ring-2 focus:ring-green-500 focus:bg-white transition-all font-mono text-sm" 
                                            placeholder="1234567890">
-                                    <p class="text-xs text-slate-400 mt-2 ml-1">📌 สร้างได้ที่ <a href="https://developers.line.biz/console/" target="_blank" class="text-green-600 hover:underline">LINE Developers Console</a></p>
+                                    <p class="text-xs text-gray-400 mt-2 ml-1">📌 สร้างได้ที่ <a href="https://developers.line.biz/console/" target="_blank" class="text-green-600 hover:underline">LINE Developers Console</a></p>
                                 </div>
 
                                 <!-- LINE Channel Secret -->
                                 <div>
-                                    <label class="block text-sm font-bold text-slate-700 mb-2">LINE Channel Secret</label>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">LINE Channel Secret</label>
                                     <div class="relative">
                                         <input type="password" 
                                                autocomplete="new-password"
@@ -604,14 +605,14 @@ $assets_path = "../../../assets";
                                                placeholder="xxxxxxxxxxxxx">
                                         <button type="button" 
                                                 onclick="toggleApiKeyVisibility('lineSecretInput', 'lineSecretIcon')" 
-                                                class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-100 hover:bg-green-50 text-slate-400 hover:text-green-600 rounded-full flex items-center justify-center transition-all">
+                                                class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-gray-100 hover:bg-green-50 text-gray-400 hover:text-green-600 rounded-full flex items-center justify-center transition-all">
                                             <span class="material-symbols-outlined text-sm" id="lineSecretIcon">visibility</span>
                                         </button>
                                     </div>
                                 </div>
 
                                 <!-- Callback URL Info -->
-                                <div class="bg-green-50 border border-green-100 rounded-[20px] p-4">
+                                <div class="bg-green-50 border border-green-100 rounded-xl p-4">
                                     <div class="flex gap-3">
                                         <span class="material-symbols-outlined text-green-600 text-xl shrink-0">info</span>
                                         <div class="flex-1 text-sm">
@@ -627,11 +628,11 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- Help Section -->
-                        <div class="bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 rounded-[24px] p-6">
+                        <div class="bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 rounded-2xl p-6">
                             <div class="flex items-start gap-4">
-                                <span class="material-symbols-outlined text-slate-600 text-2xl shrink-0">help</span>
+                                <span class="material-symbols-outlined text-gray-600 text-2xl shrink-0">help</span>
                                 <div>
-                                    <h4 class="font-bold text-slate-800 mb-3">คำแนะนำการตั้งค่า OAuth</h4>
+                                    <h4 class="font-bold text-gray-800 mb-3">คำแนะนำการตั้งค่า OAuth</h4>
                                     <div class="grid md:grid-cols-2 gap-4 text-sm">
                                         <!-- Google Guide -->
                                         <div class="bg-blue-50 rounded-[16px] p-4">
@@ -668,42 +669,42 @@ $assets_path = "../../../assets";
 
                     <!-- ===== SHIPPING SETTINGS TAB ===== -->
                     <div id="content-shipping" class="tab-content hidden space-y-6">
-                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2 flex items-center gap-2">
                             <span class="material-symbols-outlined text-orange-500">local_shipping</span>
                             ตั้งค่าค่าขนส่ง
                         </h3>
 
                         <!-- คำนวณค่าส่งตามน้ำหนัก -->
-                        <div class="bg-white border border-gray-100 rounded-[20px] p-6 space-y-4">
+                        <div class="bg-white border border-gray-100 rounded-xl p-6 space-y-4">
                             <div class="flex items-start gap-4">
                                 <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
                                     <span class="material-symbols-outlined text-orange-600 text-2xl">scale</span>
                                 </div>
                                 <div class="flex-1">
-                                    <h4 class="font-bold text-slate-800 text-lg mb-1">อัตราค่าส่งต่อกิโลกรัม</h4>
-                                    <p class="text-sm text-slate-500 mb-4">สำหรับสินค้าที่เลือก "คิดตามน้ำหนัก"</p>
+                                    <h4 class="font-bold text-gray-800 text-lg mb-1">อัตราค่าส่งต่อกิโลกรัม</h4>
+                                    <p class="text-sm text-gray-500 mb-4">สำหรับสินค้าที่เลือก "คิดตามน้ำหนัก"</p>
                                     
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
-                                            <label class="block text-sm text-slate-500 mb-2">ค่าส่งต่อกิโลกรัม (บาท/กก.)</label>
+                                            <label class="block text-sm text-gray-500 mb-2">ค่าส่งต่อกิโลกรัม (บาท/กก.)</label>
                                             <div class="relative">
                                                 <input type="number" step="0.01" name="shipping_rate_per_kg" 
                                                        class="w-full bg-gray-100 border-none rounded-full px-6 py-3 transition-all focus:ring-2 focus:ring-[#e60000] focus:bg-white text-orange-600 font-bold text-center"
                                                        placeholder="25.00" value="25">
-                                                <span class="absolute right-6 top-1/2 -translate-y-1/2 text-sm text-slate-400">บาท/กก.</span>
+                                                <span class="absolute right-6 top-1/2 -translate-y-1/2 text-sm text-gray-400">บาท/กก.</span>
                                             </div>
-                                            <p class="text-xs text-slate-400 mt-1">ตัวอย่าง: สินค้า 2 กก. = 2 × 25 = 50 บาท</p>
+                                            <p class="text-xs text-gray-400 mt-1">ตัวอย่าง: สินค้า 2 กก. = 2 × 25 = 50 บาท</p>
                                         </div>
                                         
                                         <div>
-                                            <label class="block text-sm text-slate-500 mb-2">ค่าส่งขั้นต่ำ (บาท)</label>
+                                            <label class="block text-sm text-gray-500 mb-2">ค่าส่งขั้นต่ำ (บาท)</label>
                                             <div class="relative">
                                                 <input type="number" step="0.01" name="shipping_base_fee" 
                                                        class="w-full bg-gray-100 border-none rounded-full px-6 py-3 transition-all focus:ring-2 focus:ring-[#e60000] focus:bg-white text-orange-600 font-bold text-center"
                                                        placeholder="30.00" value="30">
-                                                <span class="absolute right-6 top-1/2 -translate-y-1/2 text-sm text-slate-400">บาท</span>
+                                                <span class="absolute right-6 top-1/2 -translate-y-1/2 text-sm text-gray-400">บาท</span>
                                             </div>
-                                            <p class="text-xs text-slate-400 mt-1">กรณีน้ำหนักน้อยมาก ให้คิดอย่างน้อย X บาท</p>
+                                            <p class="text-xs text-gray-400 mt-1">กรณีน้ำหนักน้อยมาก ให้คิดอย่างน้อย X บาท</p>
                                         </div>
                                     </div>
                                 </div>
@@ -711,17 +712,16 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- ฟรีค่าส่งเมื่อซื้อครบ -->
-                        <div class="bg-white border border-gray-100 rounded-[20px] p-6 space-y-4">
+                        <div class="bg-white border border-gray-100 rounded-xl p-6 space-y-4">
                             <div class="flex items-start gap-4">
                                 <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center shrink-0">
                                     <span class="material-symbols-outlined text-green-600 text-2xl">redeem</span>
                                 </div>
                                 <div class="flex-1">
-                                    <h4 class="font-bold text-slate-800 text-lg mb-1 flex items-center gap-2">
-                                        ฟรีค่าส่งเมื่อซื้อครบ 
-                                        <span class="text-xl">🎁</span>
+                                    <h4 class="font-bold text-gray-800 text-lg mb-1 flex items-center gap-2">
+                                        ฟรีค่าส่งเมื่อซื้อครบ
                                     </h4>
-                                    <p class="text-sm text-slate-500 mb-4">กระตุ้นให้ลูกค้าซื้อสินค้าเพิ่ม</p>
+                                    <p class="text-sm text-gray-500 mb-4">กระตุ้นให้ลูกค้าซื้อสินค้าเพิ่ม</p>
                                     
                                     <!-- Toggle Enable -->
                                     <div class="mb-4">
@@ -730,7 +730,7 @@ $assets_path = "../../../assets";
                                                 <input type="checkbox" name="shipping_enable_free_threshold" value="1" id="enableFreeShipping" class="sr-only peer" checked>
                                                 <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
                                             </div>
-                                            <span class="text-sm font-medium text-slate-700 group-hover:text-green-600 transition-colors">
+                                            <span class="text-sm font-medium text-gray-700 group-hover:text-green-600 transition-colors">
                                                 เปิดใช้งาน "ฟรีค่าส่งเมื่อซื้อครบ"
                                             </span>
                                         </label>
@@ -738,14 +738,14 @@ $assets_path = "../../../assets";
 
                                     <div id="freeShippingSettings" class="space-y-4">
                                         <div>
-                                            <label class="block text-sm text-slate-500 mb-2">ยอดซื้อขั้นต่ำเพื่อฟรีค่าส่ง (บาท)</label>
+                                            <label class="block text-sm text-gray-500 mb-2">ยอดซื้อขั้นต่ำเพื่อฟรีค่าส่ง (บาท)</label>
                                             <div class="relative">
                                                 <input type="number" step="0.01" name="shipping_free_threshold" 
                                                        class="w-full bg-gray-100 border-none rounded-full px-6 py-3 transition-all focus:ring-2 focus:ring-[#e60000] focus:bg-white text-green-600 font-bold text-center"
                                                        placeholder="1000.00" value="1000">
-                                                <span class="absolute right-6 top-1/2 -translate-y-1/2 text-sm text-slate-400">บาท</span>
+                                                <span class="absolute right-6 top-1/2 -translate-y-1/2 text-sm text-gray-400">บาท</span>
                                             </div>
-                                            <p class="text-xs text-slate-400 mt-1">เมื่อยอดสินค้ารวม ≥ จำนวนนี้ → ฟรีค่าส่ง</p>
+                                            <p class="text-xs text-gray-400 mt-1">เมื่อยอดสินค้ารวม ≥ จำนวนนี้ → ฟรีค่าส่ง</p>
                                         </div>
 
                                         <!-- Preview -->
@@ -755,11 +755,11 @@ $assets_path = "../../../assets";
                                                 <span class="text-xs font-bold text-green-800">ตัวอย่างที่ลูกค้าเห็น:</span>
                                             </div>
                                             <div class="flex items-center justify-between bg-white rounded-lg px-3 py-2 text-sm">
-                                                <span class="text-slate-600">ยอดรวม:</span>
+                                                <span class="text-gray-600">ยอดรวม:</span>
                                                 <span class="font-bold">฿950</span>
                                             </div>
                                             <div class="flex items-center justify-between bg-white rounded-lg px-3 py-2 text-sm mt-1">
-                                                <span class="text-slate-600">ค่าจัดส่ง:</span>
+                                                <span class="text-gray-600">ค่าจัดส่ง:</span>
                                                 <span class="font-bold text-orange-600">฿50</span>
                                             </div>
                                             <div class="mt-2 text-xs text-green-700 bg-green-100 px-3 py-1.5 rounded-lg text-center">
@@ -772,7 +772,7 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- Info Box -->
-                        <div class="bg-blue-50 border border-white rounded-[24px] p-5">
+                        <div class="bg-blue-50 border border-white rounded-2xl p-5">
                             <div class="flex items-start gap-3">
                                 <span class="material-symbols-outlined text-gray-600 text-2xl shrink-0">info</span>
                                 <div class="text-sm text-blue-900">
@@ -788,11 +788,11 @@ $assets_path = "../../../assets";
                         </div>
 
                         <!-- Summary Card -->
-                        <div class="bg-orange-50  border border-white rounded-[20px] p-5">
+                        <div class="bg-orange-50  border border-white rounded-xl p-5">
                             <div class="flex items-start gap-3">
                                 <span class="material-symbols-outlined text-orange-600 text-2xl shrink-0">calculate</span>
-                                <div class="text-sm text-slate-700">
-                                    <p class="font-bold mb-2">📊 สรุปการตั้งค่า:</p>
+                                <div class="text-sm text-gray-700">
+                                    <p class="font-bold mb-2">สรุปการตั้งค่า:</p>
                                     <div class="space-y-1">
                                         <div class="flex justify-between items-center bg-white rounded-lg px-3 py-2">
                                             <span>อัตราต่อกก.:</span>
@@ -816,18 +816,18 @@ $assets_path = "../../../assets";
 
                 <div id="content-faq" class="tab-content hidden space-y-6">
                     <div class="flex justify-between items-center mb-4 border-b pb-2">
-                        <h3 class="text-lg font-bold text-slate-800">คำถามที่พบบ่อย (FAQ)</h3>
-                        <button onclick="openFaqModal()" class="px-4 py-2 bg-[#e60000] hover:bg-[#cc0000] text-white rounded-full text-sm shadow-md transition-colors flex items-center gap-1">
+                        <h3 class="text-lg font-bold text-gray-800">คำถามที่พบบ่อย (FAQ)</h3>
+                        <button onclick="openFaqModal()" class="px-4 py-2 bg-[#e60000] hover:bg-red-700 text-white rounded-full text-sm shadow-md transition-colors flex items-center gap-1">
                             <span class="material-symbols-outlined text-sm">add</span> เพิ่มคำถาม
                         </button>
                     </div>
                     <div id="faqList" class="space-y-3">
-                        <div class="text-center text-slate-400 py-10">กำลังโหลด...</div>
+                        <div class="text-center text-gray-400 py-10">กำลังโหลด...</div>
                     </div>
                 </div>
 
-                <div id="saveActionArea" class="mt-8 pt-6 border-t border-slate-100 flex justify-end">
-                    <button onclick="saveSettings()" id="btnSaveAll" class="bg-[#e60000] hover:bg-[#cc0000] text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
+                <div id="saveActionArea" class="mt-8 pt-6 border-t border-gray-100 flex justify-end">
+                    <button onclick="saveSettings()" id="btnSaveAll" class="bg-[#e60000] hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full transition-all flex items-center gap-2">
                         <span class="material-symbols-outlined text-sm">save</span> บันทึกการตั้งค่า
                     </button>
                 </div>
@@ -837,31 +837,61 @@ $assets_path = "../../../assets";
     </div>
 </div>
 
-<div id="faqModal" class="fixed inset-0 z-50 hidden flex items-center justify-center">
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeSuccessModal()"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white rounded-2xl p-8 max-w-md w-full text-center" style="animation: fade-in 0.2s ease-out;">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-3xl text-emerald-600">check_circle</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">บันทึกสำเร็จ!</h3>
+            <p class="text-gray-500 mb-6">การตั้งค่าถูกบันทึกเรียบร้อยแล้ว</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeSuccessModal()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">edit</span>
+                    แก้ไขต่อ
+                </button>
+                <button onclick="goToDashboard()" class="px-6 py-3 bg-[#e60000] hover:bg-red-700 text-white rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">dashboard</span>
+                    ไป Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+</style>
+
+<div id="faqModal" class="fixed inset-0 z-50 hidden">
     <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeFaqModal()"></div>
-    <div class="relative w-full max-w-lg bg-white p-6 rounded-[20px] shadow-2xl m-4">
-        <h3 class="text-xl font-bold mb-4" id="faqModalTitle">เพิ่มคำถามใหม่</h3>
-        <form id="faqForm">
-            <input type="hidden" name="id" id="faqId">
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm text-slate-500 mb-1">คำถาม</label>
-                    <input type="text" name="question" id="faqQuestion" class="w-full font-bold bg-slate-50 border-0 rounded-full px-4 py-2.5" required>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-lg bg-white p-6 rounded-2xl" style="animation: fade-in 0.2s ease-out;">
+            <h3 class="text-xl font-bold text-gray-800 mb-4" id="faqModalTitle">เพิ่มคำถามใหม่</h3>
+            <form id="faqForm">
+                <input type="hidden" name="id" id="faqId">
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-bold text-gray-400 uppercase mb-2 block ml-4">คำถาม</label>
+                        <input type="text" name="question" id="faqQuestion" class="w-full font-bold bg-gray-100 border-none rounded-full px-5 py-3 text-sm outline-none focus:ring-2 focus:ring-[#e60000]" required>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-400 uppercase mb-2 block ml-4">คำตอบ</label>
+                        <textarea name="answer" id="faqAnswer" rows="4" class="w-full bg-gray-100 border-none rounded-xl px-5 py-3 text-sm outline-none focus:ring-2 focus:ring-[#e60000] resize-none" required></textarea>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-400 uppercase mb-2 block ml-4">ลำดับ</label>
+                        <input type="number" name="sort_order" id="faqSort" value="0" class="w-full bg-gray-100 border-none rounded-full px-5 py-3 text-sm outline-none focus:ring-2 focus:ring-[#e60000]">
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-sm text-slate-500 mb-1">คำตอบ</label>
-                    <textarea name="answer" id="faqAnswer" rows="4" class="w-full bg-slate-50 border-0 rounded-lg px-4 py-2.5" required></textarea>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="closeFaqModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 py-3 rounded-full font-bold text-sm transition-all">ยกเลิก</button>
+                    <button type="submit" class="flex-1 bg-[#e60000] hover:bg-red-700 text-white py-3 rounded-full font-bold text-sm transition-all">บันทึก</button>
                 </div>
-                <div>
-                    <label class="block text-sm text-slate-500 mb-1">ลำดับ</label>
-                    <input type="number" name="sort_order" id="faqSort" value="0" class="w-full bg-slate-50 border-0 rounded-full px-4 py-2.5">
-                </div>
-            </div>
-            <div class="flex gap-3 mt-6">
-                <button type="submit" class="flex-1 bg-[#e60000] text-white py-2.5 rounded-full hover:bg-[#cc0000] font-medium">บันทึก</button>
-                <button type="button" onclick="closeFaqModal()" class="flex-1 bg-slate-100 text-slate-600 py-2.5 rounded-lg hover:bg-slate-200 font-medium">ยกเลิก</button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -1011,14 +1041,29 @@ function saveSettings() {
     fetch('api.php?action=save_settings', { method: 'POST', body: formData })
         .then(r => r.json())
         .then(res => {
-            if(res.success) alert('✅ บันทึกเรียบร้อย');
-            else alert('❌ Error: ' + res.message);
+            if(res.success) {
+                showSuccessModal();
+            } else {
+                alert('❌ Error: ' + res.message);
+            }
         })
         .finally(() => {
             btn.disabled = false;
             btn.innerHTML = originalText;
             loadSettings(); 
         });
+}
+
+function showSuccessModal() {
+    document.getElementById('successModal').classList.remove('hidden');
+}
+
+function closeSuccessModal() {
+    document.getElementById('successModal').classList.add('hidden');
+}
+
+function goToDashboard() {
+    window.location.href = '../../index.php';
 }
 
 function previewImage(input, targetId) {
@@ -1037,19 +1082,19 @@ function loadFaqs() {
         .then(res => {
             if(res.success && res.data.length > 0) {
                 list.innerHTML = res.data.map(item => `
-                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex justify-between items-start group hover:border-red-200 transition-colors">
+                    <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 flex justify-between items-start group hover:border-red-200 transition-colors">
                         <div>
-                            <h4 class="font-bold text-slate-700">❓ ${item.question}</h4>
-                            <p class="text-sm text-slate-500 mt-1">${item.answer}</p>
+                            <h4 class="font-bold text-gray-700">❓ ${item.question}</h4>
+                            <p class="text-sm text-gray-500 mt-1">${item.answer}</p>
                         </div>
                         <div class="flex gap-2 opacity-50 group-hover:opacity-100 transition-opacity">
-                            <button onclick='editFaq(${JSON.stringify(item)})' class="w-8 h-8 rounded-full bg-white text-blue-500 hover:bg-blue-50 flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-sm">edit</span></button>
-                            <button onclick="deleteFaq(${item.id})" class="w-8 h-8 rounded-full bg-white text-red-500 hover:bg-red-50 flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-sm">delete</span></button>
+                            <button onclick='editFaq(${JSON.stringify(item)})' class="w-8 h-8 rounded-full bg-white text-blue-500 hover:bg-blue-50 flex items-center justify-center "><span class="material-symbols-outlined text-sm">edit</span></button>
+                            <button onclick="deleteFaq(${item.id})" class="w-8 h-8 rounded-full bg-white text-red-500 hover:bg-red-50 flex items-center justify-center "><span class="material-symbols-outlined text-sm">delete</span></button>
                         </div>
                     </div>
                 `).join('');
             } else {
-                list.innerHTML = '<div class="text-center py-8 text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">ยังไม่มีคำถามที่พบบ่อย</div>';
+                list.innerHTML = '<div class="text-center py-8 text-gray-400 bg-gray-50 rounded-xl border border-dashed border-slate-200">ยังไม่มีคำถามที่พบบ่อย</div>';
             }
         });
 }

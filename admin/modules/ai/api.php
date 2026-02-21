@@ -1,6 +1,6 @@
 <?php
 // File: admin/modules/ai/api.php
-// VERSION: Level 6.5 - GP Parts Schema Sync (Basic)
+// VERSION: Level 6.6 - GP Parts Schema Sync (Basic) + Strict SQL Enforcement
 
 ob_start();
 
@@ -12,7 +12,14 @@ session_start();
 
 // เรียกใช้ Config และ Functions
 require_once '../../../config/database.php';
-require_once '../../includes/functions.php'; 
+require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
+
+// Security: Rate Limiting (30 requests/min for AI - higher cost)
+rate_limit($pdo, 'ai_api', 30, 1);
+
+// Security: CSRF Check for write operations
+csrf_check(); 
 
 // --- [SECURITY] เชื่อมต่อ DB แบบ Read-only ---
 try {
@@ -41,13 +48,22 @@ try {
 
     $api_key = trim(get_setting('gemini_api_key'));
     $input = json_decode(file_get_contents('php://input'), true);
-    $user_question = $input['question'] ?? '';
+    
+    // [FIX 1] ตัดช่องว่าง และดักจับคำถามว่างเปล่า
+    $user_question = trim($input['question'] ?? '');
     $history = $input['history'] ?? [];
+
+    if (empty($user_question)) {
+        echo json_encode([
+            'answer' => 'กรุณาระบุคำถาม หรือพิมพ์สิ่งที่คุณต้องการค้นหาครับ', 
+            'mode' => 'basic'
+        ]);
+        exit;
+    }
 
     $model = "gemini-2.0-flash"; 
 
     // --- [SCHEMA: GP PARTS / RIDEDEAL] ---
-    // ปรับปรุง Schema ให้ตรงกับ bigzdemo_gp.sql
     $db_schema = "
     Database: MariaDB (GP Parts / RideDeal)
     
@@ -163,11 +179,17 @@ try {
         error_log("Basic few-shot error: " . $e->getMessage());
     }
 
-    // Append History
+    // --- [FIX 2] Append History แบบจำกัดเฉพาะคำถาม ป้องกัน AI จำผิด ---
     foreach (array_slice($history, -4) as $msg) {
-        $contents[] = ["role" => ($msg['role'] == 'user' ? 'user' : 'model'), "parts" => [["text" => strip_tags($msg['content'])]]];
+        if (!is_array($msg) || ($msg['role'] ?? '') === 'model') continue; 
+        $contents[] = ["role" => "user", "parts" => [["text" => "คำถามก่อนหน้า: " . strip_tags($msg['content'] ?? '')]]];
     }
-    $contents[] = ["role" => "user", "parts" => [["text" => $user_question]]];
+
+    // ห้อยคำสั่งบังคับไว้ ท้ายคำถามปัจจุบัน เสมอ 
+    $force_prompt = "คำถามปัจจุบัน: " . $user_question . "\n\n";
+    $force_prompt .= "[คำสั่งบังคับระดับสูงสุด]: คุณต้องวิเคราะห์คำถามนี้และสร้างคำสั่ง SQL SELECT เพื่อหาคำตอบให้คำถามนี้ และตอบกลับมาภายใน block ```sql ... ``` เท่านั้น ห้ามตอบรับ ห้ามถามกลับ หรือตอบเป็นข้อความสนทนาทั่วไปเด็ดขาด";
+    
+    $contents[] = ["role" => "user", "parts" => [["text" => $force_prompt]]];
 
     // --- [FUNCTION] Gemini API Call with Retry ---
     function callGemini($contents, $apiKey, $model, $maxRetries = 2) {
@@ -335,6 +357,47 @@ try {
             }
         }
     }
+    // --- CASE: AI ตอบแบบทั่วไป (ไม่มี SQL) → Retry บังคับให้เขียน SQL ---
+    else {
+        $q_lower = mb_strtolower($user_question);
+        $is_data_query = (bool)preg_match('/(สรุป|ยอดขาย|ออเดอร์|สินค้า|กราฟ|วิเคราะห์|ข้อมูล|เท่าไหร่|กี่รายการ|รายการ|ขายดี|รอตรวจ|รอจัดส่ง|ตรวจสลิป|แบรนด์)/iu', $q_lower);
+
+        if ($is_data_query) {
+            $force_prompt = "คำถามนี้ต้องตอบด้วย SQL เท่านั้น ห้ามตอบแบบทั่วไป\n\nเขียน SELECT query ใน block ```sql ... ``` สำหรับคำถาม:\n{$user_question}";
+            $retry_contents = [
+                ["role" => "user", "parts" => [["text" => $system_prompt . "\n\nคำถาม: " . $user_question]]],
+                ["role" => "user", "parts" => [["text" => $force_prompt]]]
+            ];
+            $retry_step = callGemini($retry_contents, $api_key, $model);
+            $retry_text = $retry_step['candidates'][0]['content']['parts'][0]['text'] ?? '';
+
+            if (preg_match('/```sql\s*(.*?)\s*```/is', $retry_text, $retry_matches)) {
+                $sql = trim($retry_matches[1]);
+                if (!preg_match('/\b(DELETE|UPDATE|INSERT|DROP|ALTER|TRUNCATE)\b/i', $sql)) {
+                    try {
+                        $stmt = $pdo_read->query($sql);
+                        $db_res = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                        array_walk_recursive($db_res, function(&$item) { if (is_null($item)) $item = "-"; });
+                        $debug_sql = $sql;
+
+                        if (empty($db_res)) {
+                            $ans_text = "ค้นหาข้อมูลแล้ว ไม่พบรายการที่ตรงกับเงื่อนไขครับ";
+                        } else {
+                            $db_json = json_encode(array_slice($db_res, 0, 30), JSON_UNESCAPED_UNICODE);
+                            $sum_prompt = "DB Result (" . count($db_res) . " rows): {$db_json}\n\nคำถาม: {$user_question}\nสรุปเป็นภาษาไทยสั้นๆ กระชับ\nแนะนำคำถามต่อเนื่องใส่ใน ```json_suggestions [\"...\",\"...\"] ```";
+                            $sum_contents = [["role" => "user", "parts" => [["text" => $sum_prompt]]]];
+                            $sum_step = callGemini($sum_contents, $api_key, $model);
+                            $ans_text = $sum_step['candidates'][0]['content']['parts'][0]['text'] ?? "พบ " . count($db_res) . " รายการ";
+                            $total_in += ($retry_step['usageMetadata']['promptTokenCount'] ?? 0) + ($sum_step['usageMetadata']['promptTokenCount'] ?? 0);
+                            $total_out += ($retry_step['usageMetadata']['candidatesTokenCount'] ?? 0) + ($sum_step['usageMetadata']['candidatesTokenCount'] ?? 0);
+                        }
+                    } catch (Exception $e) {
+                        $ans_text = "⚠️ Retry SQL Error: " . $e->getMessage();
+                    }
+                }
+            }
+        }
+    }
 
     // --- Clean up formatting ---
     $ans_text = preg_replace('/```sql\s*(.*?)\s*```/is', '', $ans_text);
@@ -344,7 +407,8 @@ try {
     if (preg_match('/```json_suggestions\s*(.*?)\s*```/is', $ans_text, $sugg_matches)) {
         $parsed_sugg = json_decode(trim($sugg_matches[1]), true);
         if (is_array($parsed_sugg) && !empty($parsed_sugg)) {
-            $suggestions = array_slice($parsed_sugg, 0, 3);
+            $suggestions = array_slice(array_filter($parsed_sugg, function($v) { return $v !== null; }), 0, 3);
+            $suggestions = array_map(function($v) { return is_string($v) ? $v : (string)$v; }, $suggestions);
         }
         $ans_text = preg_replace('/```json_suggestions\s*(.*?)\s*```/is', '', $ans_text);
     }

@@ -3,13 +3,20 @@
 session_start();
 require_once '../../../config/database.php';
 require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 if (!isset($_SESSION['admin_logged_in'])) { 
     echo json_encode(['success' => false, 'message' => 'Unauthorized']); 
     exit(); 
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'categories_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $action = $_GET['action'] ?? '';
 

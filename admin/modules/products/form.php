@@ -707,6 +707,25 @@ require_once '../../includes/header.php';
     <div class="bg-gray-900 text-white px-5 py-3 rounded-full flex items-center gap-2 text-sm font-bold"><span class="material-symbols-outlined" id="toastIcon">check_circle</span> <span id="toastText"></span></div>
 </div>
 
+<!-- Save Success Modal -->
+<div id="saveSuccessModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-sm p-8">
+        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span class="material-symbols-outlined text-green-600 text-3xl">check_circle</span>
+        </div>
+        <h3 class="text-lg font-black text-gray-900 text-center mb-2">บันทึกสำเร็จ!</h3>
+        <p class="text-sm text-gray-500 text-center mb-6">ต้องการทำอะไรต่อ?</p>
+        <div class="flex gap-3">
+            <button onclick="continueEditing()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">edit</span> แก้ไขต่อ
+            </button>
+            <button onclick="goToList()" class="flex-1 bg-[#e60000] hover:bg-red-700 text-white py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">list</span> ไปหน้าแรก
+            </button>
+        </div>
+    </div>
+</div>
+
 <?php require_once '../../includes/footer.php'; ?>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -943,10 +962,26 @@ function saveProduct() {
     fetch('api.php', { method: 'POST', body: fd })
         .then(r => r.json())
         .then(data => {
-            if (data.success) { showToast('บันทึกสำเร็จ!', 'check_circle', 'text-green-400'); setTimeout(() => { window.location.href = 'form.php?id=' + data.id; }, 800); } 
+            if (data.success) { 
+                window.savedItemId = data.id;
+                document.getElementById('saveSuccessModal').classList.remove('hidden');
+                btn.disabled = false; 
+                btn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> บันทึก';
+            } 
             else { showToast('Error: ' + data.message, 'error', 'text-red-400'); btn.disabled = false; btn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> บันทึก'; }
         })
         .catch(() => { showToast('เกิดข้อผิดพลาด', 'error', 'text-red-400'); btn.disabled = false; btn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> บันทึก'; });
+}
+
+function continueEditing() {
+    document.getElementById('saveSuccessModal').classList.add('hidden');
+    if (window.savedItemId && window.savedItemId != CURRENT_PRODUCT_ID) {
+        window.location.href = 'form.php?id=' + window.savedItemId;
+    }
+}
+
+function goToList() {
+    window.location.href = 'index.php';
 }
 
 // ============================================================

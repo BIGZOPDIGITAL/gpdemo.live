@@ -92,21 +92,24 @@ require_once '../../includes/header.php';
     .select2-container .select2-selection--single { height:50px!important; background:#f1f5f9!important; border:none!important; border-radius:9999px!important; display:flex; align-items:center; }
     .select2-container--default .select2-selection--single .select2-selection__rendered { padding-left:20px!important; color:#334155!important; font-weight:500; line-height:normal!important; }
     .select2-container--default .select2-selection--single .select2-selection__arrow { height:48px!important; right:15px!important; }
-    .select2-dropdown { border:none!important; border-radius:20px!important; box-shadow:0 10px 40px -10px rgba(0,0,0,.15)!important; margin-top:8px; overflow:hidden!important; }
-    .select2-search__field { border-radius:9999px!important; padding:8px 15px!important; border:1px solid #e2e8f0!important; }
-    .select2-search__field:focus { outline:none; border-color:#e60000!important; }
+    .select2-dropdown { border:none!important; border-radius:20px!important; margin-top:8px; overflow:hidden!important; }
+    .select2-search__field { border-radius:9999px!important; padding:8px 15px!important; }
+    .select2-search__field:focus { outline:none; }
     .select2-results__option--highlighted[aria-selected] { background:#e60000!important; }
-    .form-card { background:white; border-radius:24px; box-shadow:0 10px 30px -10px rgba(0,0,0,.05); padding:28px; margin-bottom:24px; }
-    .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; margin-top:16px; }
-    .gallery-item { border-radius:14px; overflow:hidden; border:1px solid #e2e8f0; position:relative; }
+    .form-card { background:white; border-radius:24px; padding:28px; margin-bottom:24px; }
+    .gallery-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:16px; }
+    @media (min-width:640px) { .gallery-grid { grid-template-columns:repeat(3,1fr); } }
+    @media (min-width:768px) { .gallery-grid { grid-template-columns:repeat(4,1fr); } }
+    @media (min-width:1024px) { .gallery-grid { grid-template-columns:repeat(5,1fr); } }
+    .gallery-item { border-radius:14px; overflow:hidden; position:relative; background:#f8fafc; }
+    .gallery-item.is-primary { background:#fef2f2; }
     .img-wrapper { aspect-ratio:1; background:#f8fafc; position:relative; }
     .img-wrapper img { width:100%; height:100%; object-fit:cover; }
     .img-actions { position:absolute; top:6px; right:6px; display:flex; gap:5px; }
     .btn-icon { width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.92); display:flex; align-items:center; justify-content:center; cursor:pointer; border:none; transition:.15s; }
     .btn-icon:hover { background:#e60000; color:white; }
-    .btn-icon.star.active { background:#fbbf24; color:white; }
-    .alt-wrap { padding:8px; background:#fff; border-top:1px solid #f1f5f9; }
-    .alt-input { width:100%; font-size:11px; padding:5px 10px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0; outline:none; }
+    .btn-icon.star.active { background:gray; color:white; }
+    .primary-badge { position:absolute; bottom:6px; left:6px; background:#e60000; color:white; font-size:9px; font-weight:700; padding:2px 6px; border-radius:4px; }
     .char-count { font-size:11px; color:#94a3b8; text-align:right; margin-top:4px; }
     .char-count.good { color:#22c55e; } .char-count.bad { color:#ef4444; }
     label { font-size:.85rem; font-weight:700; color:#64748b; margin-bottom:6px; display:block; margin-left:10px; }
@@ -121,7 +124,7 @@ require_once '../../includes/header.php';
 
 <div class="p-6 max-w-7xl mx-auto bg-[#f8fafc] min-h-screen">
 
-    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white backdrop-blur px-5 py-3 rounded-full shadow-xs border border-white">
+    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white backdrop-blur px-5 py-3 rounded-full">
         <div class="flex items-center gap-3">
             <a href="index.php" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:text-[#e60000] hover:bg-red-50 transition-colors">
                 <span class="material-symbols-outlined">arrow_back</span>
@@ -168,64 +171,64 @@ require_once '../../includes/header.php';
         // 2. กำหนดสีและข้อความสถานะ QC
         $qc_status = $item['qc_status'] ?? 'pending';
         if ($qc_status == 'passed') {
-            $s_bg = 'bg-emerald-50'; $s_text = 'text-emerald-600'; $s_icon = 'check_circle'; $s_label = 'ผ่าน QC'; $s_border = 'border-emerald-100';
+            $s_bg = 'bg-gray-800'; $s_text = 'text-white'; $s_icon = 'check_circle'; $s_label = 'ผ่าน QC'; $s_icon_bg = 'bg-gray-800';
         } elseif ($qc_status == 'rejected') {
-            $s_bg = 'bg-red-50'; $s_text = 'text-red-600'; $s_icon = 'cancel'; $s_label = 'ไม่ผ่าน QC'; $s_border = 'border-red-100';
+            $s_bg = 'bg-red-50'; $s_text = 'text-[#e60000]'; $s_icon = 'cancel'; $s_label = 'ไม่ผ่าน QC'; $s_icon_bg = 'bg-red-50';
         } else {
-            $s_bg = 'bg-amber-50'; $s_text = 'text-amber-600'; $s_icon = 'hourglass_empty'; $s_label = 'รอตรวจสอบ'; $s_border = 'border-amber-100';
+            $s_bg = 'bg-gray-100'; $s_text = 'text-gray-600'; $s_icon = 'hourglass_empty'; $s_label = 'รอตรวจสอบ'; $s_icon_bg = 'bg-gray-100';
         }
     ?>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div class="bg-white rounded-[24px] p-5 shadow-xs border border-white">
+        <div class="bg-white rounded-[24px] p-5">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">สถานะการตรวจสอบ</p>
-                    <div class="<?= $s_bg ?> border <?= $s_border ?> px-3 py-1.5 rounded-full inline-block">
+                    <div class="<?= $s_bg ?> px-3 py-1.5 rounded-full inline-block">
                         <p class="text-xs font-black <?= $s_text ?> flex items-center gap-1"><span class="material-symbols-outlined text-[14px]"><?= $s_icon ?></span> <?= $s_label ?></p>
                     </div>
                 </div>
-                <div class="w-14 h-14 rounded-full <?= $s_bg ?> flex items-center justify-center shrink-0">
+                <div class="w-14 h-14 rounded-full <?= $s_icon_bg ?> flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined <?= $s_text ?> text-3xl">biotech</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-[24px] p-5 shadow-xs border border-white">
+        <div class="bg-white rounded-[24px] p-5">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">สินค้าหน้าร้าน (Product)</p>
                     <?php if(!empty($item['product_id'])): ?>
-                        <a href="../products/form.php?id=<?= $item['product_id'] ?>" class="bg-blue-50 hover:bg-blue-100 border border-blue-100 px-3 py-1.5 rounded-full inline-block transition-colors">
-                            <p class="text-xs font-black text-blue-600 flex items-center gap-1">Product #<?= $item['product_id'] ?> <span class="material-symbols-outlined text-[14px]">open_in_new</span></p>
+                        <a href="../products/form.php?id=<?= $item['product_id'] ?>" class="bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-full inline-block transition-colors">
+                            <p class="text-xs font-black text-white flex items-center gap-1">Product #<?= $item['product_id'] ?> <span class="material-symbols-outlined text-[14px]">open_in_new</span></p>
                         </a>
                     <?php else: ?>
-                        <div class="bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full inline-block">
+                        <div class="bg-gray-100 px-3 py-1.5 rounded-full inline-block">
                             <p class="text-xs font-bold text-gray-400">ยังไม่เชื่อมสินค้า</p>
                         </div>
                     <?php endif; ?>
                 </div>
-                <div class="w-14 h-14 rounded-full <?php echo !empty($item['product_id']) ? 'bg-blue-50' : 'bg-gray-50'; ?> flex items-center justify-center shrink-0">
-                    <span class="material-symbols-outlined <?php echo !empty($item['product_id']) ? 'text-blue-500' : 'text-gray-300'; ?> text-3xl">inventory_2</span>
+                <div class="w-14 h-14 rounded-full <?php echo !empty($item['product_id']) ? 'bg-gray-100' : 'bg-gray-50'; ?> flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined <?php echo !empty($item['product_id']) ? 'text-gray-600' : 'text-gray-300'; ?> text-3xl">inventory_2</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-[24px] p-5 shadow-xs border border-white">
+        <div class="bg-white rounded-[24px] p-5">
             <div class="flex items-center justify-between">
                 <div class="flex-1 pr-2">
                     <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">ตำแหน่งจัดเก็บ (WMS)</p>
                     <?php if($current_location_text): ?>
-                        <div class="bg-orange-50 border border-orange-100 px-3 py-1.5 rounded-full inline-block">
-                            <p class="text-xs font-black text-orange-600"><?= $current_location_text ?></p>
+                        <div class="bg-gray-800 px-3 py-1.5 rounded-full inline-block">
+                            <p class="text-xs font-black text-white"><?= $current_location_text ?></p>
                         </div>
                     <?php else: ?>
-                        <div class="bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-full inline-block">
+                        <div class="bg-gray-100 px-3 py-1.5 rounded-full inline-block">
                             <p class="text-xs font-bold text-gray-400">ยังไม่ระบุตำแหน่ง</p>
                         </div>
                     <?php endif; ?>
                 </div>
-                <div class="w-14 h-14 rounded-full <?php echo $current_location_text ? 'bg-orange-100' : 'bg-gray-50'; ?> flex items-center justify-center shrink-0">
-                    <span class="material-symbols-outlined <?php echo $current_location_text ? 'text-orange-600' : 'text-gray-300'; ?> text-3xl">warehouse</span>
+                <div class="w-14 h-14 rounded-full <?php echo $current_location_text ? 'bg-gray-100' : 'bg-gray-50'; ?> flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined <?php echo $current_location_text ? 'text-gray-600' : 'text-gray-300'; ?> text-3xl">warehouse</span>
                 </div>
             </div>
         </div>
@@ -237,11 +240,26 @@ require_once '../../includes/header.php';
 
         <div class="lg:col-span-2 space-y-6">
 
+            <!-- รูปภาพสินค้า (ย้ายมาด้านซ้าย) -->
+            <div class="form-card">
+                <div class="text-base font-black text-gray-800 mb-4 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[#e60000]">photo_camera</span> รูปภาพสินค้า
+                    <span class="text-xs font-normal text-gray-400 ml-auto">(รูปแรกจะเป็นรูปปก)</span>
+                </div>
+                <div class="border-2 border-dashed border-gray-200 rounded-3xl p-6 text-center cursor-pointer hover:border-[#e60000] hover:bg-red-50/20 transition-all" id="uploadArea">
+                    <input type="file" id="fileInput" multiple accept="image/*" class="hidden">
+                    <span class="material-symbols-outlined text-3xl text-gray-300 mb-1 block">cloud_upload</span>
+                    <p class="text-xs text-gray-400">คลิกหรือลากรูปมาวาง</p>
+                    <p class="text-[10px] text-gray-300 mt-0.5">รองรับ JPG, PNG, WEBP</p>
+                </div>
+                <div id="galleryGrid" class="gallery-grid"></div>
+            </div>
+
             <?php if($is_edit): ?>
             <div class="form-card flex flex-col overflow-hidden" style="height:360px" id="chat-box">
                 <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
                     <div class="text-base font-black text-gray-800 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-blue-500">forum</span> 
+                        <span class="material-symbols-outlined text-gray-500">forum</span> 
                         แชทกับผู้ฝากขาย
                         <?php if(isset($unread_count) && $unread_count > 0): ?>
                         <span class="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse"><?= $unread_count ?> ใหม่</span>
@@ -270,7 +288,7 @@ require_once '../../includes/header.php';
 
             <div class="form-card">
                 <div class="text-base font-black text-gray-800 mb-5 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[#e60000]">package_2</span> ข้อมูลสินค้า
+                    <span class="material-symbols-outlined text-gray-500">package_2</span> ข้อมูลสินค้า
                 </div>
                 <div class="space-y-4">
                     <div>
@@ -330,7 +348,7 @@ require_once '../../includes/header.php';
 
             <div class="form-card">
                 <div class="text-base font-black text-gray-800 mb-5 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-emerald-600">payments</span> ราคา
+                    <span class="material-symbols-outlined text-gray-500">payments</span> ราคา
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
@@ -348,7 +366,7 @@ require_once '../../includes/header.php';
 
             <div class="form-card">
                 <div class="text-base font-black text-gray-800 mb-5 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-blue-500">description</span> รายละเอียด
+                    <span class="material-symbols-outlined text-gray-500">description</span> รายละเอียด
                 </div>
                 <div class="space-y-4">
                     <div>
@@ -356,8 +374,8 @@ require_once '../../includes/header.php';
                         <textarea id="descEditor" name="description"><?= htmlspecialchars($item['description'] ?? '') ?></textarea>
                     </div>
                     <div>
-                        <label class="text-blue-600">หมายเหตุจากผู้ฝาก</label>
-                        <textarea name="seller_note" rows="2" class="input-modern resize-none bg-blue-50 text-blue-800" style="border-radius:20px"
+                        <label class="text-gray-600">หมายเหตุจากผู้ฝาก</label>
+                        <textarea name="seller_note" rows="2" class="input-modern resize-none bg-gray-100 text-gray-800" style="border-radius:20px"
                                   placeholder="ข้อความที่ผู้ฝากแจ้งมา..."><?= htmlspecialchars($item['seller_note'] ?? '') ?></textarea>
                     </div>
                 </div>
@@ -365,7 +383,7 @@ require_once '../../includes/header.php';
 
             <div class="form-card">
                 <div class="text-base font-black text-gray-800 mb-5 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-amber-500">checklist</span> QC Checklist
+                    <span class="material-symbols-outlined text-gray-500">checklist</span> QC Checklist
                 </div>
                 <?php 
                 $checklist = json_decode($item['qc_checklist'] ?? '[]', true) ?: [];
@@ -379,10 +397,10 @@ require_once '../../includes/header.php';
                 ?>
                 <div class="space-y-3">
                     <?php foreach($checkItems as $key => $label): ?>
-                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-2xl border border-gray-100 hover:bg-gray-50 transition-colors">
+                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-2xl bg-gray-50 hover:bg-gray-100 transition-colors">
                         <input type="checkbox" name="qc_checklist[<?= $key ?>]" value="1"
                                <?= !empty($checklist[$key]) ? 'checked' : '' ?>
-                               class="w-5 h-5 text-emerald-600 rounded">
+                               class="w-5 h-5 text-[#e60000] rounded focus:ring-0">
                         <span class="font-medium text-gray-700 text-sm"><?= $label ?></span>
                     </label>
                     <?php endforeach; ?>
@@ -415,7 +433,7 @@ require_once '../../includes/header.php';
 
             <div class="form-card">
                 <div class="text-base font-black text-gray-800 mb-5 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-blue-500">photo_library</span> 
+                    <span class="material-symbols-outlined text-gray-500">photo_library</span> 
                     รูปภาพประกอบการตรวจสอบ QC
                     <span class="text-xs font-normal text-gray-400 ml-auto">(รองรับ Drag & Drop)</span>
                 </div>
@@ -438,7 +456,7 @@ require_once '../../includes/header.php';
 
             <div class="form-card">
                 <div class="text-base font-black text-gray-800 mb-5 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-indigo-500">travel_explore</span> SEO
+                    <span class="material-symbols-outlined text-gray-500">travel_explore</span> SEO
                 </div>
                 <div class="space-y-4">
                     <div>
@@ -470,19 +488,6 @@ require_once '../../includes/header.php';
         </div>
 
         <div class="space-y-6">
-
-            <div class="form-card">
-                <div class="text-base font-black text-gray-800 mb-4 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-purple-500">photo_camera</span> รูปภาพ
-                </div>
-                <div class="border-2 border-dashed border-gray-200 rounded-3xl p-6 text-center cursor-pointer hover:border-[#e60000] hover:bg-red-50/20 transition-all" id="uploadArea">
-                    <input type="file" id="fileInput" multiple accept="image/*" class="hidden">
-                    <span class="material-symbols-outlined text-3xl text-gray-300 mb-1 block">cloud_upload</span>
-                    <p class="text-xs text-gray-400">คลิกหรือลากรูปมาวาง</p>
-                    <p class="text-[10px] text-gray-300 mt-0.5">รูปแรกจะเป็นรูปปก</p>
-                </div>
-                <div id="galleryGrid" class="gallery-grid"></div>
-            </div>
 
             <div class="form-card">
                 <div class="text-base font-black text-gray-800 mb-4 flex items-center gap-2">
@@ -610,6 +615,25 @@ require_once '../../includes/header.php';
     <div class="bg-gray-900 text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2 text-sm font-bold">
         <span class="material-symbols-outlined text-green-400" id="toastIcon">check_circle</span>
         <span id="toastText"></span>
+    </div>
+</div>
+
+<!-- Save Success Modal -->
+<div id="saveSuccessModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-sm p-8">
+        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span class="material-symbols-outlined text-green-600 text-3xl">check_circle</span>
+        </div>
+        <h3 class="text-lg font-black text-gray-900 text-center mb-2">บันทึกสำเร็จ!</h3>
+        <p class="text-sm text-gray-500 text-center mb-6">ต้องการทำอะไรต่อ?</p>
+        <div class="flex gap-3">
+            <button onclick="continueEditing()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">edit</span> แก้ไขต่อ
+            </button>
+            <button onclick="goToList()" class="flex-1 bg-[#e60000] hover:bg-red-700 text-white py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">list</span> ไปหน้าแรก
+            </button>
+        </div>
     </div>
 </div>
 
@@ -871,17 +895,14 @@ function renderGallery() {
     const grid = document.getElementById('galleryGrid');
     if (images.length === 0) { grid.innerHTML = ''; return; }
     grid.innerHTML = images.map((img, i) => `
-        <div class="gallery-item" draggable="true">
+        <div class="gallery-item ${i === 0 ? 'is-primary' : ''}" draggable="true">
             <div class="img-wrapper">
                 <img src="${img.url}" onerror="this.src='../../../assets/images/no-image.png'">
-                ${i === 0 ? '<span class="absolute bottom-1 left-1 bg-[#e60000] text-white text-[9px] font-bold px-2 py-0.5 rounded">ปก</span>' : ''}
+                ${i === 0 ? '<span class="primary-badge">ปก</span>' : ''}
                 <div class="img-actions">
                     <button type="button" class="btn-icon star ${i === 0 ? 'active' : ''}" onclick="setPrimary(${i})"><span class="material-symbols-outlined text-xs">star</span></button>
                     <button type="button" class="btn-icon" onclick="removeImg(${i})"><span class="material-symbols-outlined text-xs">close</span></button>
                 </div>
-            </div>
-            <div class="alt-wrap">
-                <input type="text" class="alt-input" value="${img.alt || ''}" placeholder="alt text..." maxlength="125" onchange="images[${i}].alt=this.value">
             </div>
         </div>
     `).join('');
@@ -1075,8 +1096,10 @@ document.getElementById('btnSave').addEventListener('click', function () {
         .then(r => r.json())
         .then(d => {
             if (d.success) {
-                showToast('บันทึกสำเร็จ!', 'check_circle', 'text-green-400');
-                setTimeout(() => window.location.href = 'index.php', 1000);
+                window.savedItemId = d.id;
+                document.getElementById('saveSuccessModal').classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> บันทึก';
             } else {
                 showToast('Error: ' + d.message, 'error', 'text-red-400');
                 btn.disabled = false;
@@ -1084,6 +1107,17 @@ document.getElementById('btnSave').addEventListener('click', function () {
             }
         });
 });
+
+function continueEditing() {
+    document.getElementById('saveSuccessModal').classList.add('hidden');
+    if (window.savedItemId && !CURRENT_QC_ID) {
+        window.location.href = 'form.php?id=' + window.savedItemId;
+    }
+}
+
+function goToList() {
+    window.location.href = 'index.php';
+}
 
 // ============================================================
 //  APPROVE / REJECT

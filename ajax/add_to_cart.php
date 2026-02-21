@@ -13,6 +13,7 @@ try {
     
     require_once __DIR__ . '/../config/config.php';
     require_once __DIR__ . '/../config/database.php';
+    require_once __DIR__ . '/../includes/functions.php';
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         echo json_encode(['success' => false, 'message' => 'Invalid request method']);
@@ -21,6 +22,11 @@ try {
 
     $product_id = isset($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
     $quantity = isset($_POST['quantity']) ? (int)$_POST['quantity'] : 1;
+
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        echo json_encode(['success' => false, 'message' => 'เซสชันหมดอายุ กรุณารีเฟรชหน้า']);
+        exit();
+    }
 
     if ($product_id <= 0) {
         echo json_encode(['success' => false, 'message' => 'สินค้าไม่ถูกต้อง']);

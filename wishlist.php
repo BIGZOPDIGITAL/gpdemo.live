@@ -444,6 +444,8 @@ function confirmDelete() {
 // ==========================================
 function addToCart(productId) {
     const formData = new FormData();
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    formData.append('csrf_token', csrfToken);
     formData.append('product_id', productId);
     formData.append('action', 'add');
 

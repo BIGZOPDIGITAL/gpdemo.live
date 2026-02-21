@@ -2,8 +2,9 @@
 // File: admin/modules/support/api.php
 session_start();
 require_once '../../../config/database.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json; charset=utf-8');
+set_json_headers();
 
 // Check Auth
 if (!isset($_SESSION['admin_id'])) {
@@ -11,6 +12,12 @@ if (!isset($_SESSION['admin_id'])) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
     exit();
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'support_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $admin_id = $_SESSION['admin_id'];
 $action = $_GET['action'] ?? $_POST['action'] ?? 'list';
@@ -213,24 +220,41 @@ try {
             $ticket = $stmt->fetch();
             if (!$ticket) throw new Exception("Ticket not found");
 
-            // Handle attachments
+            // Handle attachments with secure validation
             $attachments = [];
             if (!empty($_FILES['attachments']['name'][0])) {
                 $upload_dir = __DIR__ . '/../../../assets/uploads/tickets/';
                 if (!is_dir($upload_dir)) mkdir($upload_dir, 0755, true);
 
+                $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx'];
+                $allowed_mime_images = ['image/jpeg', 'image/png', 'image/gif'];
+                $allowed_mime_docs = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+                $max_size = 10 * 1024 * 1024; // 10MB per file
+
                 foreach ($_FILES['attachments']['name'] as $key => $name) {
                     if ($_FILES['attachments']['error'][$key] === UPLOAD_ERR_OK) {
+                        $tmp_name = $_FILES['attachments']['tmp_name'][$key];
+                        $file_size = $_FILES['attachments']['size'][$key];
                         $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-                        $allowed = ['jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx'];
-                        if (!in_array($ext, $allowed)) continue;
+                        
+                        // Validate extension
+                        if (!in_array($ext, $allowed_extensions)) continue;
+                        
+                        // Validate file size
+                        if ($file_size > $max_size) continue;
+                        
+                        // Validate MIME type
+                        $finfo = new finfo(FILEINFO_MIME_TYPE);
+                        $mime_type = $finfo->file($tmp_name);
+                        $all_allowed_mimes = array_merge($allowed_mime_images, $allowed_mime_docs);
+                        if (!in_array($mime_type, $all_allowed_mimes)) continue;
 
-                        $newName = 'ticket_' . $ticket_id . '_' . time() . '_' . $key . '.' . $ext;
-                        if (move_uploaded_file($_FILES['attachments']['tmp_name'][$key], $upload_dir . $newName)) {
+                        $newName = generate_safe_filename($name, 'ticket_' . $ticket_id);
+                        if (move_uploaded_file($tmp_name, $upload_dir . $newName)) {
                             $attachments[] = [
                                 'filename' => $name,
                                 'path' => 'assets/uploads/tickets/' . $newName,
-                                'size' => $_FILES['attachments']['size'][$key]
+                                'size' => $file_size
                             ];
                         }
                     }
@@ -460,6 +484,128 @@ try {
             }
             echo json_encode(['success' => true]);
             break;
+
+
+        // ================================================================
+        // 12. BULK ACTION (change status / assign)
+        // ================================================================
+        case 'bulk_action':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new Exception("Invalid Method");
+            
+            $ids = json_decode($_POST['ids'] ?? '[]', true);
+            $status = $_POST['status'] ?? null;
+            $assign_admin_id = isset($_POST['admin_id']) && $_POST['admin_id'] !== '' ? intval($_POST['admin_id']) : null;
+            
+            if (empty($ids)) throw new Exception("No tickets selected");
+            
+            $count = 0;
+            foreach ($ids as $ticket_id) {
+                $ticket_id = intval($ticket_id);
+                $updates = [];
+                
+                if ($status) {
+                    $updates['status'] = $status;
+                    if ($status === 'resolved') $updates['resolved_at'] = date('Y-m-d H:i:s');
+                    if ($status === 'closed') $updates['closed_at'] = date('Y-m-d H:i:s');
+                }
+                
+                if ($assign_admin_id !== null) {
+                    $updates['assigned_admin_id'] = $assign_admin_id ?: null;
+                }
+                
+                if (!empty($updates)) {
+                    $setClause = implode(', ', array_map(fn($k) => "$k = ?", array_keys($updates)));
+                    $pdo->prepare("UPDATE support_tickets SET $setClause WHERE id = ?")
+                        ->execute([...array_values($updates), $ticket_id]);
+                    $count++;
+                }
+            }
+            
+            logAdminAction($pdo, $admin_id, 'ticket_bulk', 'ticket', 0, "Bulk action on $count tickets");
+            echo json_encode(['success' => true, 'count' => $count]);
+            break;
+
+
+        // ================================================================
+        // 13. EXPORT CSV
+        // ================================================================
+        case 'export_csv':
+            $where = ["1=1"];
+            $params = [];
+            
+            if (!empty($_GET['search'])) {
+                $search = '%' . trim($_GET['search']) . '%';
+                $where[] = "(t.ticket_number LIKE ? OR t.subject LIKE ? OR u.name LIKE ?)";
+                $params = array_merge($params, [$search, $search, $search]);
+            }
+            if (!empty($_GET['status'])) {
+                $where[] = "t.status = ?";
+                $params[] = $_GET['status'];
+            }
+            if (!empty($_GET['priority'])) {
+                $where[] = "t.priority = ?";
+                $params[] = $_GET['priority'];
+            }
+            if (!empty($_GET['category'])) {
+                $where[] = "t.category_id = ?";
+                $params[] = $_GET['category'];
+            }
+            if (!empty($_GET['assigned'])) {
+                if ($_GET['assigned'] === 'unassigned') {
+                    $where[] = "t.assigned_admin_id IS NULL";
+                } else {
+                    $where[] = "t.assigned_admin_id = ?";
+                    $params[] = $_GET['assigned'];
+                }
+            }
+            
+            $whereClause = implode(' AND ', $where);
+            
+            $sql = "SELECT t.ticket_number, t.subject, t.status, t.priority, t.created_at,
+                           u.name AS user_name, u.email AS user_email,
+                           c.name AS category_name,
+                           a.name AS assigned_admin_name,
+                           t.resolved_at, t.closed_at
+                    FROM support_tickets t
+                    LEFT JOIN users u ON t.user_id = u.id
+                    LEFT JOIN ticket_categories c ON t.category_id = c.id
+                    LEFT JOIN admins a ON t.assigned_admin_id = a.id
+                    WHERE $whereClause
+                    ORDER BY t.created_at DESC";
+            
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+            $tickets = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="tickets_' . date('Ymd_His') . '.csv"');
+            
+            $output = fopen('php://output', 'w');
+            fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF)); // UTF-8 BOM
+            
+            fputcsv($output, ['Ticket#', 'หัวข้อ', 'สถานะ', 'ความเร่งด่วน', 'วันที่สร้าง', 'ผู้ส่ง', 'อีเมล', 'หมวดหมู่', 'ผู้รับผิดชอบ', 'วันที่แก้ไข', 'วันที่ปิด']);
+            
+            $statusLabels = ['open' => 'เปิดใหม่', 'pending' => 'รอดำเนินการ', 'in_progress' => 'กำลังดำเนินการ', 'resolved' => 'แก้ไขแล้ว', 'closed' => 'ปิดแล้ว'];
+            $priorityLabels = ['urgent' => 'ด่วนมาก', 'high' => 'สูง', 'medium' => 'ปานกลาง', 'low' => 'ต่ำ'];
+            
+            foreach ($tickets as $t) {
+                fputcsv($output, [
+                    $t['ticket_number'],
+                    $t['subject'],
+                    $statusLabels[$t['status']] ?? $t['status'],
+                    $priorityLabels[$t['priority']] ?? $t['priority'],
+                    $t['created_at'],
+                    $t['user_name'],
+                    $t['user_email'],
+                    $t['category_name'],
+                    $t['assigned_admin_name'],
+                    $t['resolved_at'],
+                    $t['closed_at']
+                ]);
+            }
+            
+            fclose($output);
+            exit();
 
 
         default:

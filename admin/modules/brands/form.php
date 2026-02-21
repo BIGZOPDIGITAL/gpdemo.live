@@ -20,13 +20,13 @@ if ($id) {
 <div class="p-6 bg-[#f8fafc] min-h-screen flex justify-center">
     <div class="w-full max-w-2xl">
         <div class="flex items-center gap-4 mb-6">
-            <a href="index.php" class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
+            <a href="index.php" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 transition-all">
                 <span class="material-symbols-outlined">arrow_back</span>
             </a>
             <h1 class="text-2xl font-black text-gray-800 tracking-tight"><?php echo $title; ?></h1>
         </div>
 
-        <div class="bg-white p-8 rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+        <div class="bg-white p-8 rounded-2xl">
             <form id="formData" onsubmit="saveData(event)" enctype="multipart/form-data">
                 <input type="hidden" name="id" value="<?php echo $id; ?>">
                 
@@ -60,8 +60,8 @@ if ($id) {
 
                 <div class="mt-10 pt-6 border-t border-gray-100 flex justify-end gap-3">
                     <a href="index.php" class="px-6 py-3 rounded-full text-sm font-bold text-gray-500 bg-gray-100 hover:bg-gray-200 transition-all">ยกเลิก</a>
-                    <button type="submit" class="px-8 py-3 rounded-full text-sm font-bold text-white bg-[#e60000] hover:bg-[#cc0000] shadow-lg shadow-red-500/30 transition-all transform hover:-translate-y-0.5">
-                        บันทึกข้อมูล
+                    <button type="submit" id="btnSave" class="px-8 py-3 rounded-full text-sm font-bold text-white bg-[#e60000] hover:bg-red-700 transition-all flex items-center gap-2">
+                        <span class="material-symbols-outlined text-sm">save</span> บันทึกข้อมูล
                     </button>
                 </div>
             </form>
@@ -69,7 +69,37 @@ if ($id) {
     </div>
 </div>
 
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="continueEditing()"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white rounded-2xl p-8 max-w-md w-full text-center" style="animation: fade-in 0.2s ease-out;">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-3xl text-emerald-600">check_circle</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">บันทึกสำเร็จ!</h3>
+            <p class="text-gray-500 mb-6">ข้อมูลแบรนด์ถูกบันทึกเรียบร้อยแล้ว</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="continueEditing()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">edit</span>
+                    แก้ไขต่อ
+                </button>
+                <button onclick="goToList()" class="px-6 py-3 bg-[#e60000] hover:bg-red-700 text-white rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">list</span>
+                    ไปหน้ารายการ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+</style>
+
 <script>
+let savedBrandId = null;
+
 // ฟังก์ชันแสดงตัวอย่างรูปภาพเมื่อเลือกไฟล์
 function previewImage(input) {
     if (input.files && input.files[0]) {
@@ -85,10 +115,9 @@ function saveData(e) {
     e.preventDefault();
     const formData = new FormData(document.getElementById('formData'));
     
-    // Show loading state (Optional but good UX)
-    const btn = document.querySelector('button[type="submit"]');
+    const btn = document.getElementById('btnSave');
     const originalText = btn.innerHTML;
-    btn.innerHTML = 'กำลังบันทึก...';
+    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-sm">sync</span> กำลังบันทึก...';
     btn.disabled = true;
 
     fetch('api.php?action=save', {
@@ -98,8 +127,8 @@ function saveData(e) {
     .then(res => res.json())
     .then(data => {
         if(data.success) {
-            alert('บันทึกข้อมูลสำเร็จ');
-            window.location.href = 'index.php';
+            savedBrandId = data.id || formData.get('id');
+            showSuccessPopup();
         } else {
             alert('Error: ' + data.message);
             btn.innerHTML = originalText;
@@ -112,6 +141,23 @@ function saveData(e) {
         btn.innerHTML = originalText;
         btn.disabled = false;
     });
+}
+
+function showSuccessPopup() {
+    document.getElementById('successModal').classList.remove('hidden');
+}
+
+function continueEditing() {
+    document.getElementById('successModal').classList.add('hidden');
+    if (savedBrandId) {
+        window.location.href = 'form.php?id=' + savedBrandId;
+    } else {
+        location.reload();
+    }
+}
+
+function goToList() {
+    window.location.href = 'index.php';
 }
 </script>
 

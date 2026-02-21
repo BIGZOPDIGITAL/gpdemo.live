@@ -32,13 +32,22 @@ require_once '../../includes/header.php';
 require_once '../../includes/sidebar.php';
 ?>
 
-<div class="p-6 h-screen overflow-y-auto bg-gray-50">
+<div class="p-6 md:p-8 min-h-screen bg-[#f8fafc]">
     <div class="max-w-6xl mx-auto">
-        <h1 class="text-2xl font-bold text-gray-800 mb-6">จัดการรุ่นรถมอเตอร์ไซค์</h1>
+        <div class="mb-6">
+            <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2">
+                <span class="material-symbols-outlined text-gray-400">two_wheeler</span>
+                จัดการรุ่นรถมอเตอร์ไซค์
+            </h1>
+            <p class="text-gray-500 text-sm font-medium mt-1">เพิ่ม แก้ไข ลบ รุ่นรถในระบบ</p>
+        </div>
         
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            <div class="bg-white rounded-[24px] p-6 shadow-sm border-none lg:col-span-1 h-fit">
-                <h2 class="text-lg font-bold mb-4 text-[#e60000]">เพิ่มรุ่นใหม่</h2>
+            <div class="bg-white rounded-2xl p-6 lg:col-span-1 h-fit">
+                <h2 class="text-base font-bold mb-4 text-gray-800 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-gray-400 text-lg">add_circle</span>
+                    เพิ่มรุ่นใหม่
+                </h2>
                 <form method="POST" class="space-y-4">
                     <input type="hidden" name="action" value="add">
                     
@@ -70,21 +79,21 @@ require_once '../../includes/sidebar.php';
                         </select>
                     </div>
                     
-                    <button type="submit" class="w-full bg-[#e60000] text-white rounded-full py-3 font-bold shadow-lg hover:bg-red-700 transition-colors mt-2">
-                        + บันทึกรุ่นรถ
+                    <button type="submit" class="w-full bg-[#e60000] text-white rounded-full py-3 font-bold hover:bg-red-700 transition-colors mt-2 flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-sm">save</span> บันทึกรุ่นรถ
                     </button>
                 </form>
             </div>
 
-            <div class="bg-white rounded-[24px] shadow-sm border-none lg:col-span-3 overflow-hidden">
+            <div class="bg-white rounded-2xl lg:col-span-3 overflow-hidden">
                 <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
-                            <th class="p-4 font-bold">ยี่ห้อ</th>
-                            <th class="p-4 font-bold">รุ่นรถ (Model)</th>
-                            <th class="p-4 font-bold">CC</th>
-                            <th class="p-4 font-bold">สถานะ</th>
-                            <th class="p-4 font-bold text-right">จัดการ</th>
+                    <thead class="bg-gray-50/50 border-b border-gray-100">
+                        <tr>
+                            <th class="p-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">ยี่ห้อ</th>
+                            <th class="p-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">รุ่นรถ (Model)</th>
+                            <th class="p-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">CC</th>
+                            <th class="p-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">สถานะ</th>
+                            <th class="p-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider text-right">จัดการ</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-sm">
@@ -94,8 +103,8 @@ require_once '../../includes/sidebar.php';
                             <td class="p-4 font-bold text-gray-900"><?= htmlspecialchars($m['name']) ?></td>
                             <td class="p-4 text-gray-500"><?= htmlspecialchars($m['engine_cc'] ?: '-') ?> cc</td>
                             <td class="p-4">
-                                <span class="px-3 py-1 text-[11px] font-bold rounded-full <?= $m['status']=='active' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500' ?>">
-                                    <?= $m['status'] ?>
+                                <span class="px-3 py-1 text-[10px] font-black uppercase rounded-full <?= $m['status']=='active' ? 'bg-gray-100 text-gray-600' : 'bg-gray-100 text-gray-400' ?>">
+                                    <?= $m['status']=='active' ? 'Active' : 'Inactive' ?>
                                 </span>
                             </td>
                             <td class="p-4 text-right">

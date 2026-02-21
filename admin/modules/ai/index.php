@@ -471,7 +471,9 @@ const quickActions = {
         { icon: '📉', text: 'วิเคราะห์ Demand', query: 'วิเคราะห์คำค้นหาที่ลูกค้าหาไม่เจอ (Lost Demand) เพื่อแนะนำการเติมสต็อก' },
         { icon: '🚚', text: 'ประสิทธิภาพส่งของ', query: 'สรุปออเดอร์ที่จัดส่งสำเร็จเทียบกับยกเลิกในเดือนนี้' },
         { icon: '👥', text: 'ลูกค้า Top Spender', query: 'ขอรายชื่อลูกค้าที่มียอดซื้อสะสมสูงสุด 5 คนแรก' },
-        { icon: '🏍️', text: 'แยกตามรุ่นรถ', query: 'วิเคราะห์ยอดขายแยกตามรุ่นรถ (Compatible Models) ว่ารุ่นไหนอะไหล่ขายดีสุด' }
+        { icon: '🏍️', text: 'แยกตามรุ่นรถ', query: 'วิเคราะห์ยอดขายแยกตามรุ่นรถ (Compatible Models) ว่ารุ่นไหนอะไหล่ขายดีสุด' },
+        { icon: '🎫', text: 'โปรโมชั่นวันนี้', query: 'มีโปรโมชั่นที่ยัง active อยู่กี่รายการ และมีอะไรบ้างวันนี้' },
+        { icon: '🎧', text: 'Support Tickets', query: 'สรุป support_tickets: กี่รายการ open/pending/in_progress และมี urgent กี่รายการ' }
     ]
 };
 
@@ -861,9 +863,10 @@ async function sendToAI() {
             suggContainer.innerHTML = `
                 <div class="w-10 h-10 shrink-0"></div>
                 <div class="flex flex-wrap gap-2">
-                    ${data.suggestions.map(s => {
-                        const safeText = s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                        const safeAttr = s.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                    ${data.suggestions.filter(s => s != null).map(s => {
+                        const str = typeof s === 'string' ? s : String(s);
+                        const safeText = str.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        const safeAttr = str.replace(/"/g, '&quot;').replace(/</g, '&lt;');
                         return `
                         <button onclick="askSuggestion(this)" 
                                 data-question="${safeAttr}"

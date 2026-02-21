@@ -26,9 +26,12 @@ $line_login_url = get_line_auth_url(); // จาก oauth_config.php
 // ========================================
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = 'เซสชันหมดอายุ กรุณาลองใหม่อีกครั้ง';
+    } else {
     $email = trim($_POST['email']);
     $password = $_POST['password'];
-    $redirect_url = $_POST['redirect_url'];
+    $redirect_url = $_POST['redirect_url'] ?? 'index.php';
 
     if (empty($email) || empty($password)) {
         $error = 'กรุณากรอกข้อมูลให้ครบถ้วน';
@@ -54,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $error = 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง';
         }
     }
+    }
 }
 
 $page_title = "เข้าสู่ระบบ | GP.Parts";
@@ -75,7 +79,7 @@ require_once 'includes/header.php';
         <?php if ($error): ?>
             <div class="bg-red-50 text-red-600 px-4 py-3 rounded-2xl text-sm font-bold flex items-center gap-2 mb-8 border border-red-100">
                 <span class="material-symbols-outlined text-lg">error</span>
-                <?php echo $error; ?>
+                <?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?>
             </div>
         <?php endif; ?>
         
@@ -87,6 +91,7 @@ require_once 'includes/header.php';
         <?php endif; ?>
 
         <form action="login.php" method="POST" class="space-y-5">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generate_csrf_token()); ?>">
             <input type="hidden" name="redirect_url" value="<?php echo htmlspecialchars($redirect_to); ?>">
 
             <div class="space-y-2">

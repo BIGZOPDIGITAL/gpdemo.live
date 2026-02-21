@@ -7,14 +7,21 @@ error_reporting(0);
 ob_start(); // Buffer output - prevents stray whitespace/notices
 
 require_once '../../../config/database.php';
+require_once '../../includes/security.php';
 
 // Clean any buffered output before sending JSON
 ob_clean();
-header('Content-Type: application/json; charset=utf-8');
+set_json_headers();
 
 if (!isset($_SESSION['admin_id'])) {
     echo json_encode(['success'=>false,'message'=>'Unauthorized']); exit();
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'reports_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $action = $_REQUEST['action'] ?? '';
 
@@ -315,7 +322,7 @@ if ($action === 'export') {
     header('Pragma: no-cache');
     header('Expires: 0');
 
-    $titles = ['overview'=>'ภาพรวม','sales'=>'ยอดขาย','orders'=>'คำสั่งซื้อ','sellers'=>'ร้านค้า','finance'=>'การเงิน'];
+    $titles = ['overview'=>'ภาพรวม','sales'=>'ยอดขาย','orders'=>'คำสั่งซื้อ','sellers'=>'ร้านค้า','finance'=>'การเงิน','products'=>'สินค้า','customers'=>'ลูกค้า'];
     $label = $titles[$type] ?? $type;
 
     $queries = [
@@ -324,6 +331,8 @@ if ($action === 'export') {
         'orders' => ["SELECT o.order_number `เลข Order`, DATE_FORMAT(o.created_at,'%d/%m/%Y %H:%i') `วันที่สั่ง`, u.name `ลูกค้า`, u.phone `เบอร์โทร`, o.total_amount `ยอดรวม`, o.status `สถานะ`, o.shipping_provider `ขนส่ง`, o.tracking_number `Tracking` FROM orders o LEFT JOIN users u ON o.user_id=u.id WHERE DATE(o.created_at) BETWEEN ? AND ? ORDER BY o.created_at DESC", [$from,$to]],
         'sellers' => ["SELECT COALESCE(u.shop_name,u.name) `ร้านค้า`, u.name `ชื่อเจ้าของ`, COUNT(DISTINCT o.id) `จำนวน Order`, COALESCE(SUM(oi.seller_earning),0) `ยอดรับ`, COALESCE(SUM(oi.commission_fee),0) `Commission GP`, COALESCE(SUM(CASE WHEN oi.payout_status='pending' THEN oi.seller_earning ELSE 0 END),0) `รอโอน` FROM users u JOIN order_items oi ON oi.seller_id=u.id JOIN orders o ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed' GROUP BY u.id ORDER BY `ยอดรับ` DESC", [$from,$to]],
         'finance' => ["SELECT DATE_FORMAT(o.created_at,'%d/%m/%Y') `วันที่`, o.order_number `เลข Order`, COALESCE(u.shop_name,u.name) `ร้านค้า`, oi.seller_earning `ยอดร้านค้า`, oi.commission_fee `Commission`, oi.payout_status `สถานะโอน`, DATE_FORMAT(oi.payout_date,'%d/%m/%Y') `วันที่โอน` FROM order_items oi JOIN orders o ON oi.order_id=o.id JOIN users u ON oi.seller_id=u.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed' ORDER BY o.created_at DESC", [$from,$to]],
+        'products' => ["SELECT p.name `ชื่อสินค้า`, COALESCE(c.name_th,'ไม่ระบุ') `หมวดหมู่`, p.price `ราคา`, p.stock `Stock`, COALESCE(SUM(oi.quantity),0) `ขายได้`, COALESCE(SUM(oi.price*oi.quantity),0) `รายได้`, COALESCE(u.shop_name,u.name) `ร้านค้า` FROM products p LEFT JOIN categories c ON p.category_id=c.id LEFT JOIN users u ON p.seller_id=u.id LEFT JOIN order_items oi ON oi.product_id=p.id LEFT JOIN orders o ON oi.order_id=o.id AND DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed' WHERE p.status='active' GROUP BY p.id ORDER BY `ขายได้` DESC", [$from,$to]],
+        'customers' => ["SELECT u.name `ชื่อ`, u.email `อีเมล`, u.phone `เบอร์โทร`, DATE_FORMAT(u.created_at,'%d/%m/%Y') `สมัครเมื่อ`, COUNT(o.id) `จำนวน Order`, COALESCE(SUM(o.total_amount),0) `LTV`, COALESCE(AVG(o.total_amount),0) `Avg Order` FROM users u LEFT JOIN orders o ON o.user_id=u.id AND o.status='completed' WHERE u.role != 'admin' GROUP BY u.id ORDER BY `LTV` DESC", []],
     ];
 
     [$sql, $params] = $queries[$type] ?? $queries['overview'];
@@ -439,6 +448,182 @@ if ($action === 'geo') {
     ]); exit();
 }
 
+// ─────────────────────────────────────────
+// PRODUCTS REPORT
+// ─────────────────────────────────────────
+if ($action === 'products') {
+    [$from,$to,$preset] = getDateRange();
+    [$pf,$pt] = prevPeriod($from,$to);
+    $days = (strtotime($to)-strtotime($from))/86400+1;
+    [$lbl,$grp] = chartFmt($days);
+
+    // KPI
+    $totalProducts = (int)$pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
+    $activeProducts = (int)$pdo->query("SELECT COUNT(*) FROM products WHERE status='active'")->fetchColumn();
+    
+    $soldQ = $pdo->prepare("SELECT COALESCE(SUM(oi.quantity),0) qty, COALESCE(SUM(oi.price*oi.quantity),0) rev FROM order_items oi JOIN orders o ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed'");
+    $soldQ->execute([$from,$to]); $sold = $soldQ->fetch(PDO::FETCH_ASSOC);
+    
+    $prevSoldQ = $pdo->prepare("SELECT COALESCE(SUM(oi.quantity),0) qty FROM order_items oi JOIN orders o ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed'");
+    $prevSoldQ->execute([$pf,$pt]); $prevSold = (int)$prevSoldQ->fetchColumn();
+    
+    $avgPrice = (float)$pdo->query("SELECT COALESCE(AVG(price),0) FROM products WHERE status='active'")->fetchColumn();
+
+    // Categories
+    $catQ = $pdo->prepare("SELECT COALESCE(c.name_th,'ไม่ระบุ') name, COALESCE(SUM(oi.price*oi.quantity),0) revenue, COUNT(DISTINCT oi.product_id) products FROM order_items oi JOIN orders o ON oi.order_id=o.id JOIN products p ON oi.product_id=p.id LEFT JOIN categories c ON p.category_id=c.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed' GROUP BY c.id ORDER BY revenue DESC LIMIT 8");
+    $catQ->execute([$from,$to]);
+
+    // Trend
+    $trendQ = $pdo->prepare("SELECT DATE_FORMAT(o.created_at,?) label, COALESCE(SUM(oi.price*oi.quantity),0) revenue, COALESCE(SUM(oi.quantity),0) qty FROM order_items oi JOIN orders o ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed' GROUP BY DATE_FORMAT(o.created_at,?) ORDER BY MIN(o.created_at)");
+    $trendQ->execute([$lbl,$from,$to,$grp]);
+
+    // Top Selling
+    $topQ = $pdo->prepare("SELECT p.name, SUM(oi.quantity) sold, SUM(oi.price*oi.quantity) revenue FROM order_items oi JOIN orders o ON oi.order_id=o.id JOIN products p ON oi.product_id=p.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed' GROUP BY oi.product_id ORDER BY sold DESC LIMIT 10");
+    $topQ->execute([$from,$to]);
+
+    // Low Stock (stock <= 5)
+    $lowQ = $pdo->query("SELECT p.name, p.stock, COALESCE(u.shop_name,u.name) shop_name FROM products p LEFT JOIN users u ON p.seller_id=u.id WHERE p.status='active' AND p.stock <= 5 ORDER BY p.stock ASC LIMIT 15");
+
+    // Never Sold
+    $neverQ = $pdo->query("SELECT p.name, p.price, DATE_FORMAT(p.created_at,'%d/%m/%Y') created_at FROM products p WHERE p.id NOT IN (SELECT DISTINCT product_id FROM order_items) AND p.status='active' ORDER BY p.created_at DESC LIMIT 15");
+
+    // High Margin (products with margin field or estimated)
+    $marginQ = $pdo->query("SELECT p.name, p.price, 
+        CASE WHEN p.original_price > 0 THEN ROUND((p.price - p.original_price) / p.price * 100, 1) ELSE 0 END as margin
+        FROM products p WHERE p.status='active' AND p.original_price > 0 ORDER BY margin DESC LIMIT 10");
+
+    $periodLabel = date('d/m', strtotime($from)) . ' - ' . date('d/m/Y', strtotime($to));
+
+    echo json_encode(['success'=>true,
+        'period' => $periodLabel,
+        'kpi' => [
+            'total_products' => $totalProducts,
+            'active_products' => $activeProducts,
+            'sold_qty' => (int)$sold['qty'],
+            'sold_pct' => pct($sold['qty'], $prevSold),
+            'revenue' => (float)$sold['rev'],
+            'avg_price' => $avgPrice
+        ],
+        'categories' => $catQ->fetchAll(PDO::FETCH_ASSOC),
+        'trend' => $trendQ->fetchAll(PDO::FETCH_ASSOC),
+        'top_selling' => $topQ->fetchAll(PDO::FETCH_ASSOC),
+        'low_stock' => $lowQ->fetchAll(PDO::FETCH_ASSOC),
+        'never_sold' => $neverQ->fetchAll(PDO::FETCH_ASSOC),
+        'high_margin' => $marginQ->fetchAll(PDO::FETCH_ASSOC)
+    ]); exit();
+}
+
+// ─────────────────────────────────────────
+// CUSTOMERS REPORT
+// ─────────────────────────────────────────
+if ($action === 'customers') {
+    [$from,$to,$preset] = getDateRange();
+    [$pf,$pt] = prevPeriod($from,$to);
+    $days = (strtotime($to)-strtotime($from))/86400+1;
+    [$lbl,$grp] = chartFmt($days);
+
+    // Total Customers
+    $totalCustomers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role != 'admin'")->fetchColumn();
+    
+    // New Customers in period
+    $newQ = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role != 'admin' AND DATE(created_at) BETWEEN ? AND ?");
+    $newQ->execute([$from,$to]); $newCustomers = (int)$newQ->fetchColumn();
+    
+    $prevNewQ = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role != 'admin' AND DATE(created_at) BETWEEN ? AND ?");
+    $prevNewQ->execute([$pf,$pt]); $prevNew = (int)$prevNewQ->fetchColumn();
+
+    // Returning Customers (ordered more than once in period)
+    $returningQ = $pdo->prepare("SELECT COUNT(DISTINCT user_id) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND user_id IN (SELECT user_id FROM orders WHERE DATE(created_at) < ? GROUP BY user_id)");
+    $returningQ->execute([$from,$to,$from]); $returningCustomers = (int)$returningQ->fetchColumn();
+
+    // Active Buyers in period
+    $activeBuyersQ = $pdo->prepare("SELECT COUNT(DISTINCT user_id) FROM orders WHERE DATE(created_at) BETWEEN ? AND ?");
+    $activeBuyersQ->execute([$from,$to]); $activeBuyers = (int)$activeBuyersQ->fetchColumn();
+
+    // Retention Rate
+    $retentionRate = $activeBuyers > 0 ? round($returningCustomers / $activeBuyers * 100, 1) : 0;
+
+    // Avg LTV
+    $ltvQ = $pdo->query("SELECT AVG(ltv) FROM (SELECT user_id, SUM(total_amount) ltv FROM orders WHERE status='completed' GROUP BY user_id) t");
+    $avgLtv = (float)$ltvQ->fetchColumn();
+
+    // Growth %
+    $prevTotalQ = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role != 'admin' AND DATE(created_at) <= ?");
+    $prevTotalQ->execute([$pf]); $prevTotal = (int)$prevTotalQ->fetchColumn();
+    $growthPct = pct($totalCustomers, $prevTotal);
+
+    // New vs Returning breakdown for current period
+    $newBuyersQ = $pdo->prepare("SELECT COUNT(DISTINCT o.user_id) FROM orders o JOIN users u ON o.user_id=u.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND DATE(u.created_at) BETWEEN ? AND ?");
+    $newBuyersQ->execute([$from,$to,$from,$to]); $newBuyers = (int)$newBuyersQ->fetchColumn();
+    $returningBuyers = $activeBuyers - $newBuyers;
+    if ($returningBuyers < 0) $returningBuyers = 0;
+
+    // Growth Trend
+    $trendQ = $pdo->prepare("SELECT DATE_FORMAT(created_at,?) label, COUNT(*) new_users, (SELECT COUNT(DISTINCT user_id) FROM orders WHERE DATE(created_at) BETWEEN DATE_FORMAT(u.created_at,?) AND DATE_FORMAT(u.created_at,?)) buyers FROM users u WHERE role != 'admin' AND DATE(created_at) BETWEEN ? AND ? GROUP BY DATE_FORMAT(created_at,?) ORDER BY MIN(created_at)");
+    
+    // Simpler trend query
+    $trendQ = $pdo->prepare("SELECT DATE_FORMAT(created_at,?) label, COUNT(*) new_users FROM users WHERE role != 'admin' AND DATE(created_at) BETWEEN ? AND ? GROUP BY DATE_FORMAT(created_at,?) ORDER BY MIN(created_at)");
+    $trendQ->execute([$lbl,$from,$to,$grp]);
+    $trendData = $trendQ->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Add buyers data
+    foreach ($trendData as &$t) {
+        $buyersQ = $pdo->prepare("SELECT COUNT(DISTINCT user_id) FROM orders WHERE DATE_FORMAT(created_at,?) = ?");
+        $buyersQ->execute([$lbl, $t['label']]);
+        $t['buyers'] = (int)$buyersQ->fetchColumn();
+    }
+
+    // Customer Segments
+    $segments = [
+        ['name'=>'VIP (LTV > 10,000)', 'description'=>'ลูกค้าที่ซื้อสะสมเกิน 10,000 บาท', 'count'=>0],
+        ['name'=>'Regular (3+ orders)', 'description'=>'ลูกค้าที่สั่งซื้อ 3 ครั้งขึ้นไป', 'count'=>0],
+        ['name'=>'New (1 order)', 'description'=>'ลูกค้าที่สั่งซื้อครั้งแรก', 'count'=>0],
+        ['name'=>'Inactive (90+ days)', 'description'=>'ไม่มีคำสั่งซื้อ 90 วัน', 'count'=>0],
+    ];
+    $segments[0]['count'] = (int)$pdo->query("SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status='completed' GROUP BY user_id HAVING SUM(total_amount)>10000) t")->fetchColumn();
+    $segments[1]['count'] = (int)$pdo->query("SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status='completed' GROUP BY user_id HAVING COUNT(*)>=3) t")->fetchColumn();
+    $segments[2]['count'] = (int)$pdo->query("SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status='completed' GROUP BY user_id HAVING COUNT(*)=1) t")->fetchColumn();
+    $segments[3]['count'] = (int)$pdo->query("SELECT COUNT(DISTINCT user_id) FROM orders WHERE DATE(created_at) < DATE_SUB(NOW(), INTERVAL 90 DAY) AND user_id NOT IN (SELECT DISTINCT user_id FROM orders WHERE DATE(created_at) >= DATE_SUB(NOW(), INTERVAL 90 DAY))")->fetchColumn();
+
+    // Top Customers by LTV
+    $topQ = $pdo->query("SELECT u.name, u.email, COUNT(o.id) orders, SUM(o.total_amount) ltv, AVG(o.total_amount) avg_order, DATE_FORMAT(u.created_at,'%d/%m/%Y') joined FROM users u JOIN orders o ON o.user_id=u.id WHERE o.status='completed' GROUP BY u.id ORDER BY ltv DESC LIMIT 10");
+
+    // Purchase Frequency
+    $freqData = [
+        ['label'=>'1x', 'name'=>'ซื้อ 1 ครั้ง', 'count'=>0, 'pct'=>0],
+        ['label'=>'2-3x', 'name'=>'ซื้อ 2-3 ครั้ง', 'count'=>0, 'pct'=>0],
+        ['label'=>'4-5x', 'name'=>'ซื้อ 4-5 ครั้ง', 'count'=>0, 'pct'=>0],
+        ['label'=>'6+', 'name'=>'ซื้อ 6+ ครั้ง', 'count'=>0, 'pct'=>0],
+    ];
+    $freqData[0]['count'] = (int)$pdo->query("SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status='completed' GROUP BY user_id HAVING COUNT(*)=1) t")->fetchColumn();
+    $freqData[1]['count'] = (int)$pdo->query("SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status='completed' GROUP BY user_id HAVING COUNT(*) BETWEEN 2 AND 3) t")->fetchColumn();
+    $freqData[2]['count'] = (int)$pdo->query("SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status='completed' GROUP BY user_id HAVING COUNT(*) BETWEEN 4 AND 5) t")->fetchColumn();
+    $freqData[3]['count'] = (int)$pdo->query("SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status='completed' GROUP BY user_id HAVING COUNT(*)>=6) t")->fetchColumn();
+    $freqTotal = array_sum(array_column($freqData,'count'));
+    foreach ($freqData as &$f) { $f['pct'] = $freqTotal > 0 ? round($f['count']/$freqTotal*100) : 0; }
+
+    // At-Risk Customers (no order in 90+ days but ordered before)
+    $atRiskQ = $pdo->query("SELECT u.name, DATE_FORMAT(MAX(o.created_at),'%d/%m/%Y') last_order, DATEDIFF(NOW(), MAX(o.created_at)) days_inactive FROM users u JOIN orders o ON o.user_id=u.id WHERE o.status='completed' GROUP BY u.id HAVING days_inactive >= 90 ORDER BY days_inactive DESC LIMIT 10");
+
+    echo json_encode(['success'=>true,
+        'kpi' => [
+            'total_customers' => $totalCustomers,
+            'new_customers' => $newCustomers,
+            'new_pct' => pct($newCustomers, $prevNew),
+            'returning_customers' => $returningCustomers,
+            'retention_rate' => $retentionRate,
+            'avg_ltv' => $avgLtv,
+            'growth_pct' => $growthPct
+        ],
+        'new_vs_returning' => ['new_count'=>$newBuyers, 'returning_count'=>$returningBuyers],
+        'growth_trend' => $trendData,
+        'segments' => $segments,
+        'top_customers' => $topQ->fetchAll(PDO::FETCH_ASSOC),
+        'frequency' => $freqData,
+        'at_risk' => $atRiskQ->fetchAll(PDO::FETCH_ASSOC)
+    ]); exit();
+}
+
 // GEO EXPORT
 if ($action === 'export' && ($_GET['type'] ?? '') === 'geo') {
     [$from,$to] = getDateRange();
@@ -459,6 +644,151 @@ if ($action === 'export' && ($_GET['type'] ?? '') === 'geo') {
     echo "<table border='1' style='border-collapse:collapse;font-family:Arial;font-size:12px'><thead><tr style='background:#e60000;color:white'>";
     if ($rows) { foreach(array_keys($rows[0]) as $c) echo "<th style='padding:8px 12px'>$c</th>"; echo "</tr></thead><tbody>"; foreach($rows as $i=>$r){echo "<tr style='background:".($i%2?'#f9f9f9':'white')."'>";foreach($r as $v)echo "<td style='padding:6px 12px;border:1px solid #e5e7eb'>".htmlspecialchars($v??'')."</td>";echo "</tr>";} }
     echo "</tbody></table></body></html>"; exit();
+}
+
+// ─────────────────────────────────────────
+// GOALS & TARGETS
+// ─────────────────────────────────────────
+if ($action === 'goals') {
+    $periodType = $_GET['period_type'] ?? 'monthly';
+    $periodValue = $_GET['period_value'] ?? date('Y-m');
+    
+    // Get date range for the period
+    if ($periodType === 'monthly') {
+        $from = $periodValue . '-01';
+        $to = date('Y-m-t', strtotime($from));
+    } elseif ($periodType === 'quarterly') {
+        preg_match('/(\d{4})-Q(\d)/', $periodValue, $m);
+        $year = $m[1]; $q = $m[2];
+        $startMonth = ($q - 1) * 3 + 1;
+        $from = "$year-" . str_pad($startMonth, 2, '0', STR_PAD_LEFT) . "-01";
+        $to = date('Y-m-t', strtotime("$year-" . str_pad($startMonth + 2, 2, '0', STR_PAD_LEFT) . "-01"));
+    } else {
+        $from = "$periodValue-01-01";
+        $to = "$periodValue-12-31";
+    }
+    
+    // Get goals for this period
+    $goalsQ = $pdo->prepare("SELECT * FROM report_goals WHERE period_type = ? AND period_value = ?");
+    $goalsQ->execute([$periodType, $periodValue]);
+    $goals = $goalsQ->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Get actual values
+    $actuals = [];
+    
+    // Revenue
+    $revQ = $pdo->prepare("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status='completed'");
+    $revQ->execute([$from, $to]);
+    $actuals['revenue'] = (float)$revQ->fetchColumn();
+    
+    // Orders
+    $ordQ = $pdo->prepare("SELECT COUNT(*) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status='completed'");
+    $ordQ->execute([$from, $to]);
+    $actuals['orders'] = (int)$ordQ->fetchColumn();
+    
+    // Customers
+    $custQ = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role != 'admin' AND DATE(created_at) BETWEEN ? AND ?");
+    $custQ->execute([$from, $to]);
+    $actuals['customers'] = (int)$custQ->fetchColumn();
+    
+    // Products Sold
+    $prodQ = $pdo->prepare("SELECT COALESCE(SUM(oi.quantity),0) FROM order_items oi JOIN orders o ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed'");
+    $prodQ->execute([$from, $to]);
+    $actuals['products_sold'] = (int)$prodQ->fetchColumn();
+    
+    // Trend data (daily/weekly based on period)
+    $days = (strtotime($to) - strtotime($from)) / 86400 + 1;
+    $fmt = $days <= 31 ? '%d/%m' : '%u/%Y';
+    $grp = $days <= 31 ? '%Y-%m-%d' : '%Y-%u';
+    
+    $trendQ = $pdo->prepare("SELECT DATE_FORMAT(created_at, ?) label, COALESCE(SUM(total_amount),0) revenue FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status='completed' GROUP BY DATE_FORMAT(created_at, ?) ORDER BY MIN(created_at)");
+    $trendQ->execute([$fmt, $from, $to, $grp]);
+    
+    // All goals with actuals
+    $allGoalsQ = $pdo->prepare("SELECT g.*, 
+        CASE g.period_type 
+            WHEN 'monthly' THEN DATE_FORMAT(CONCAT(g.period_value, '-01'), '%M %Y')
+            WHEN 'quarterly' THEN g.period_value
+            ELSE g.period_value
+        END as period_label
+        FROM report_goals g ORDER BY g.created_at DESC LIMIT 20");
+    $allGoalsQ->execute();
+    $allGoals = $allGoalsQ->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Add actual values to all goals
+    foreach ($allGoals as &$g) {
+        $gFrom = $gTo = '';
+        if ($g['period_type'] === 'monthly') {
+            $gFrom = $g['period_value'] . '-01';
+            $gTo = date('Y-m-t', strtotime($gFrom));
+        } elseif ($g['period_type'] === 'quarterly') {
+            preg_match('/(\d{4})-Q(\d)/', $g['period_value'], $m);
+            $gy = $m[1]; $gq = $m[2];
+            $gsm = ($gq - 1) * 3 + 1;
+            $gFrom = "$gy-" . str_pad($gsm, 2, '0', STR_PAD_LEFT) . "-01";
+            $gTo = date('Y-m-t', strtotime("$gy-" . str_pad($gsm + 2, 2, '0', STR_PAD_LEFT) . "-01"));
+        } else {
+            $gFrom = $g['period_value'] . "-01-01";
+            $gTo = $g['period_value'] . "-12-31";
+        }
+        
+        if ($g['metric_type'] === 'revenue') {
+            $aq = $pdo->prepare("SELECT COALESCE(SUM(total_amount),0) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status='completed'");
+        } elseif ($g['metric_type'] === 'orders') {
+            $aq = $pdo->prepare("SELECT COUNT(*) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status='completed'");
+        } elseif ($g['metric_type'] === 'customers') {
+            $aq = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role != 'admin' AND DATE(created_at) BETWEEN ? AND ?");
+        } else {
+            $aq = $pdo->prepare("SELECT COALESCE(SUM(oi.quantity),0) FROM order_items oi JOIN orders o ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed'");
+        }
+        $aq->execute([$gFrom, $gTo]);
+        $g['actual'] = $aq->fetchColumn();
+    }
+    
+    echo json_encode(['success'=>true,
+        'goals' => $goals,
+        'actuals' => $actuals,
+        'trend' => $trendQ->fetchAll(PDO::FETCH_ASSOC),
+        'all_goals' => $allGoals
+    ]); exit();
+}
+
+if ($action === 'save_goal') {
+    $data = json_decode(file_get_contents('php://input'), true);
+    $id = $data['id'] ?? null;
+    $periodType = $data['period_type'] ?? 'monthly';
+    $periodValue = $data['period_value'] ?? '';
+    $metricType = $data['metric_type'] ?? 'revenue';
+    $targetValue = floatval($data['target_value'] ?? 0);
+    
+    if (!$periodValue || $targetValue <= 0) {
+        echo json_encode(['success'=>false,'message'=>'ข้อมูลไม่ครบถ้วน']); exit();
+    }
+    
+    if ($id) {
+        $stmt = $pdo->prepare("UPDATE report_goals SET period_type=?, period_value=?, metric_type=?, target_value=? WHERE id=?");
+        $stmt->execute([$periodType, $periodValue, $metricType, $targetValue, $id]);
+    } else {
+        $stmt = $pdo->prepare("INSERT INTO report_goals (period_type, period_value, metric_type, target_value, created_by) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE target_value=VALUES(target_value)");
+        $stmt->execute([$periodType, $periodValue, $metricType, $targetValue, $_SESSION['admin_id']]);
+    }
+    
+    echo json_encode(['success'=>true]); exit();
+}
+
+if ($action === 'get_goal') {
+    $id = (int)($_GET['id'] ?? 0);
+    $stmt = $pdo->prepare("SELECT * FROM report_goals WHERE id = ?");
+    $stmt->execute([$id]);
+    $goal = $stmt->fetch(PDO::FETCH_ASSOC);
+    echo json_encode(['success'=>!!$goal, 'goal'=>$goal]); exit();
+}
+
+if ($action === 'delete_goal') {
+    $id = (int)($_GET['id'] ?? 0);
+    $stmt = $pdo->prepare("DELETE FROM report_goals WHERE id = ?");
+    $stmt->execute([$id]);
+    echo json_encode(['success'=>true]); exit();
 }
 
 echo json_encode(['success'=>false,'message'=>'Unknown action: '.$action]);

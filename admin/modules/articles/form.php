@@ -364,6 +364,35 @@ require_once '../../includes/header.php';
     <span id="toastText">บันทึกสำเร็จ</span>
 </div>
 
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="continueEditing()"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl text-center animate-fade-in">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-3xl text-emerald-600">check_circle</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">บันทึกสำเร็จ!</h3>
+            <p class="text-gray-500 mb-6">บทความถูกบันทึกเรียบร้อยแล้ว</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="continueEditing()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">edit</span>
+                    แก้ไขต่อ
+                </button>
+                <button onclick="goToList()" class="px-6 py-3 bg-[#e60000] hover:bg-red-700 text-white rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">list</span>
+                    ไปหน้ารายการ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.animate-fade-in { animation: fade-in 0.2s ease-out; }
+</style>
+
 <!-- Summernote JS -->
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
@@ -582,10 +611,8 @@ function saveForm() {
         .then(r => r.json())
         .then(data => {
             if (data.success) {
-                showToast('บันทึกสำเร็จ!', 'check_circle', 'text-green-400');
-                setTimeout(() => {
-                    window.location.href = 'form.php?id=' + data.id;
-                }, 900);
+                window.savedArticleId = data.id;
+                showSuccessPopup();
             } else {
                 showToast('Error: ' + data.message, 'error', 'text-red-400');
                 btn.disabled = false;
@@ -598,6 +625,23 @@ function saveForm() {
             btn.disabled = false;
             btn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> บันทึก';
         });
+}
+
+function showSuccessPopup() {
+    document.getElementById('successModal').classList.remove('hidden');
+}
+
+function continueEditing() {
+    document.getElementById('successModal').classList.add('hidden');
+    if (window.savedArticleId) {
+        window.location.href = 'form.php?id=' + window.savedArticleId;
+    } else {
+        location.reload();
+    }
+}
+
+function goToList() {
+    window.location.href = 'index.php';
 }
 
 // ================================================================

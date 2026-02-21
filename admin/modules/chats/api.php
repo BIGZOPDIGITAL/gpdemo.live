@@ -2,13 +2,20 @@
 // GP.Parts Admin - chats/api.php
 session_start();
 require_once '../../../config/database.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 if (!isset($_SESSION['admin_id'])) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
     exit();
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'chats_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $admin_id   = $_SESSION['admin_id'];
 $admin_name = $_SESSION['admin_name'] ?? 'Admin';
@@ -66,7 +73,7 @@ try {
                         p.name as product_name,
                         u.name as customer_name,
                         u.email as customer_email,
-                        base.last_message,
+                        lm.message as last_message,
                         base.last_message_at,
                         CASE WHEN base.unread_count > 0 THEN 'รอตอบ' ELSE 'ตอบแล้ว' END as status
                     FROM (
@@ -74,20 +81,16 @@ try {
                             product_id,
                             user_id,
                             MAX(created_at) as last_message_at,
-                            (SELECT message FROM product_inquiries pi2 
-                             WHERE pi2.product_id = pi.product_id AND pi2.user_id = pi.user_id 
-                             ORDER BY created_at DESC LIMIT 1) as last_message,
-                            (SELECT COUNT(*) FROM product_inquiries pi3 
-                             WHERE pi3.product_id = pi.product_id AND pi3.user_id = pi.user_id 
-                             AND pi3.sender_type = 'user' AND pi3.is_read = 0) as unread_count,
-                            (SELECT COUNT(*) FROM product_inquiries pi4 
-                             WHERE pi4.product_id = pi.product_id AND pi4.user_id = pi.user_id 
-                             AND pi4.sender_type = 'admin') as has_admin_reply
-                        FROM product_inquiries pi
+                            SUM(CASE WHEN sender_type = 'user' AND is_read = 0 THEN 1 ELSE 0 END) as unread_count,
+                            SUM(CASE WHEN sender_type = 'admin' THEN 1 ELSE 0 END) as has_admin_reply
+                        FROM product_inquiries
                         GROUP BY product_id, user_id
                     ) base
                     LEFT JOIN products p ON base.product_id = p.id
                     LEFT JOIN users u ON base.user_id = u.id
+                    LEFT JOIN product_inquiries lm ON lm.product_id = base.product_id 
+                        AND lm.user_id = base.user_id 
+                        AND lm.created_at = base.last_message_at
                     $whereClause
                     ORDER BY base.last_message_at DESC";
 
@@ -117,26 +120,27 @@ try {
         LEFT JOIN users u ON base_count.user_id = u.id";
 
         if (!empty($whereConditions)) {
-            // For count, we need to build base with full data
+            // For count, we need to build base with full data - Optimized
             $sql_count = "SELECT COUNT(*) FROM (
                 SELECT 
-                    pi.product_id,
-                    pi.user_id,
-                    MAX(pi.created_at) as last_message_at,
-                    (SELECT message FROM product_inquiries pi2 
-                     WHERE pi2.product_id = pi.product_id AND pi2.user_id = pi.user_id 
-                     ORDER BY created_at DESC LIMIT 1) as last_message,
-                    (SELECT COUNT(*) FROM product_inquiries pi3 
-                     WHERE pi3.product_id = pi.product_id AND pi3.user_id = pi.user_id 
-                     AND pi3.sender_type = 'user' AND pi3.is_read = 0) as unread_count,
-                    (SELECT COUNT(*) FROM product_inquiries pi4 
-                     WHERE pi4.product_id = pi.product_id AND pi4.user_id = pi.user_id 
-                     AND pi4.sender_type = 'admin') as has_admin_reply
-                FROM product_inquiries pi
-                GROUP BY pi.product_id, pi.user_id
+                    product_id,
+                    user_id,
+                    MAX(created_at) as last_message_at,
+                    SUM(CASE WHEN sender_type = 'user' AND is_read = 0 THEN 1 ELSE 0 END) as unread_count,
+                    SUM(CASE WHEN sender_type = 'admin' THEN 1 ELSE 0 END) as has_admin_reply
+                FROM product_inquiries
+                GROUP BY product_id, user_id
             ) base
             LEFT JOIN products p ON base.product_id = p.id
             LEFT JOIN users u ON base.user_id = u.id
+            LEFT JOIN (
+                SELECT product_id, user_id, message, created_at
+                FROM product_inquiries pi1
+                WHERE created_at = (
+                    SELECT MAX(created_at) FROM product_inquiries pi2 
+                    WHERE pi2.product_id = pi1.product_id AND pi2.user_id = pi1.user_id
+                )
+            ) lm ON lm.product_id = base.product_id AND lm.user_id = base.user_id
             $whereClause";
         }
 
@@ -145,7 +149,7 @@ try {
         $totalChats = (int)$stmt->fetchColumn();
         $totalPages = (int)ceil($totalChats / $limit);
 
-        // Get Chats
+        // Get Chats - Optimized query using JOIN instead of subqueries
         $sql = "SELECT 
                     base.product_id,
                     base.user_id,
@@ -154,28 +158,25 @@ try {
                     p.images as product_images,
                     u.name as customer_name,
                     u.email as customer_email,
-                    base.last_message,
+                    lm.message as last_message,
                     base.last_message_at,
-                    base.unread_count
+                    base.unread_count,
+                    base.has_admin_reply
                 FROM (
                     SELECT 
                         product_id,
                         user_id,
                         MAX(created_at) as last_message_at,
-                        (SELECT message FROM product_inquiries pi2 
-                         WHERE pi2.product_id = pi.product_id AND pi2.user_id = pi.user_id 
-                         ORDER BY created_at DESC LIMIT 1) as last_message,
-                        (SELECT COUNT(*) FROM product_inquiries pi3 
-                         WHERE pi3.product_id = pi.product_id AND pi3.user_id = pi.user_id 
-                         AND pi3.sender_type = 'user' AND pi3.is_read = 0) as unread_count,
-                        (SELECT COUNT(*) FROM product_inquiries pi4 
-                         WHERE pi4.product_id = pi.product_id AND pi4.user_id = pi.user_id 
-                         AND pi4.sender_type = 'admin') as has_admin_reply
-                    FROM product_inquiries pi
+                        SUM(CASE WHEN sender_type = 'user' AND is_read = 0 THEN 1 ELSE 0 END) as unread_count,
+                        SUM(CASE WHEN sender_type = 'admin' THEN 1 ELSE 0 END) as has_admin_reply
+                    FROM product_inquiries
                     GROUP BY product_id, user_id
                 ) base
                 LEFT JOIN products p ON base.product_id = p.id
                 LEFT JOIN users u ON base.user_id = u.id
+                LEFT JOIN product_inquiries lm ON lm.product_id = base.product_id 
+                    AND lm.user_id = base.user_id 
+                    AND lm.created_at = base.last_message_at
                 $whereClause
                 ORDER BY base.last_message_at DESC
                 LIMIT $limit OFFSET $offset";

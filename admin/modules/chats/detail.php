@@ -57,11 +57,12 @@ foreach ($messages as $msg) {
     <!-- Header -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div class="flex items-center gap-4">
-            <a href="index.php" class="w-12 h-12 rounded-full bg-white text-gray-500 hover:text-[#e60000] shadow-xs flex items-center justify-center transition-all group">
+            <a href="index.php" class="w-12 h-12 rounded-full bg-gray-100 text-gray-500 hover:text-[#e60000] flex items-center justify-center transition-all group">
                 <span class="material-symbols-outlined group-hover:-translate-x-1 transition-transform text-xl">arrow_back</span>
             </a>
             <div>
-                <h1 class="text-3xl font-black text-gray-800 tracking-tight flex items-center gap-2">
+                <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2">
+                    <span class="material-symbols-outlined text-gray-400">forum</span>
                     แชทสอบถามสินค้า
                 </h1>
                 <p class="text-sm text-gray-500 font-medium mt-1">
@@ -76,16 +77,21 @@ foreach ($messages as $msg) {
 
         <!-- LEFT: Chat Messages -->
         <div class="lg:col-span-2">
-            <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col" style="height: calc(100vh - 220px); min-height: 600px;">
+            <div class="bg-white rounded-2xl overflow-hidden flex flex-col" style="height: calc(100vh - 220px); min-height: 600px;">
                 
                 <!-- Chat Header -->
                 <div class="p-5 border-b border-gray-100 bg-gray-50/80 shrink-0">
                     <div class="flex items-center gap-4">
-                        <img src="<?php echo htmlspecialchars($product_image); ?>" 
-                             class="w-16 h-16 rounded-xl object-cover border border-gray-200"
-                             onerror="this.src='../../../assets/images/no-image.png'">
+                        <a href="../../../product-detail.php?id=<?php echo $product['id']; ?>" target="_blank" class="shrink-0 hover:ring-2 hover:ring-[#e60000] rounded-xl transition-all">
+                            <img src="<?php echo htmlspecialchars($product_image); ?>" 
+                                 class="w-16 h-16 rounded-xl object-cover border border-gray-200"
+                                 onerror="this.src='../../../assets/images/no-image.png'">
+                        </a>
                         <div class="flex-1">
-                            <h3 class="font-bold text-gray-800 text-base mb-1"><?php echo htmlspecialchars($product['name']); ?></h3>
+                            <a href="../../../product-detail.php?id=<?php echo $product['id']; ?>" target="_blank" class="font-bold text-gray-800 text-base mb-1 hover:text-[#e60000] hover:underline flex items-center gap-1">
+                                <?php echo htmlspecialchars($product['name']); ?>
+                                <span class="material-symbols-outlined text-xs text-gray-400">open_in_new</span>
+                            </a>
                             <p class="text-sm text-gray-500">ราคา: <span class="font-bold text-[#e60000]">฿<?php echo number_format($product['price']); ?></span></p>
                         </div>
                         <a href="../../../product-detail.php?id=<?php echo $product['id']; ?>" target="_blank"
@@ -137,7 +143,7 @@ foreach ($messages as $msg) {
                                   class="flex-1 bg-gray-100 border-none rounded-[20px] px-5 py-3 text-sm resize-none  focus:bg-white transition-all max-h-[120px] outline-none"
                                   style="overflow: hidden;"></textarea>
                         <button type="submit" id="sendBtn"
-                                class="w-12 h-12 bg-[#e60000] hover:bg-[#cc0000] rounded-full flex items-center justify-center transition-all shrink-0 shadow-lg shadow-red-500/20 disabled:opacity-50">
+                                class="w-12 h-12 bg-[#e60000] hover:bg-red-700 rounded-full flex items-center justify-center transition-all shrink-0 disabled:opacity-50">
                             <span class="material-symbols-outlined text-white text-xl">send</span>
                         </button>
                     </form>
@@ -150,7 +156,7 @@ foreach ($messages as $msg) {
         <div class="lg:col-span-1 space-y-6">
             
             <!-- Customer Card -->
-            <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+            <div class="bg-white rounded-2xl p-6">
                 <h3 class="text-xs font-black text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
                     <span class="material-symbols-outlined text-base">person</span> ข้อมูลลูกค้า
                 </h3>
@@ -204,7 +210,7 @@ foreach ($messages as $msg) {
             </div>
 
             <!-- Quick Actions -->
-            <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+            <div class="bg-white rounded-2xl p-6">
                 <h3 class="text-xs font-black text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
                     <span class="material-symbols-outlined text-base">quick_reference</span> การกระทำเร็ว
                 </h3>

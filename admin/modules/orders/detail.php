@@ -62,7 +62,7 @@ $has_refund = !empty($refund);
     <!-- Header -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div class="flex items-center gap-4">
-            <a href="index.php" class="w-12 h-12 rounded-full bg-white text-gray-500 hover:text-[#e60000] shadow-xs flex items-center justify-center transition-all group">
+            <a href="index.php" class="w-12 h-12 rounded-full bg-gray-100 text-gray-500 hover:text-[#e60000] flex items-center justify-center transition-all group">
                 <span class="material-symbols-outlined group-hover:-translate-x-1 transition-transform text-xl">arrow_back</span>
             </a>
             <div>
@@ -83,24 +83,24 @@ $has_refund = !empty($refund);
         </div>
         <div class="flex gap-2 flex-wrap">
             <a href="shipping_label.php?id=<?php echo $order['id']; ?>" target="_blank"
-               class="bg-gray-800 hover:bg-black text-white px-5 py-2 rounded-full font-bold shadow-xs flex items-center gap-2 transition-all transform hover:-translate-y-0.5 text-sm">
+               class="bg-gray-800 hover:bg-black text-white px-5 py-2 rounded-full font-bold flex items-center gap-2 transition-all text-sm">
                 <span class="material-symbols-outlined text-lg">print</span> ใบปะหน้า
             </a>
             <a href="pick_list.php?id=<?php echo $order['id']; ?>" target="_blank"
-               class="bg-white border border-gray-200 text-gray-700 px-5 py-2 rounded-full font-bold shadow-xs hover:bg-gray-50 flex items-center gap-2 transition-all text-sm">
+               class="bg-gray-100 text-gray-700 px-5 py-2 rounded-full font-bold hover:bg-gray-200 flex items-center gap-2 transition-all text-sm">
                 <span class="material-symbols-outlined text-lg">list_alt</span> ใบจัดของ
             </a>
             <a href="invoice.php?id=<?php echo $order['id']; ?>" target="_blank"
-               class="bg-white border border-gray-200 text-gray-700 px-5 py-2 rounded-full font-bold shadow-xs hover:bg-gray-50 flex items-center gap-2 transition-all text-sm">
+               class="bg-gray-100 text-gray-700 px-5 py-2 rounded-full font-bold hover:bg-gray-200 flex items-center gap-2 transition-all text-sm">
                 <span class="material-symbols-outlined text-lg">receipt</span> ใบเสร็จ
             </a>
             <button onclick="openManualPaymentModal()"
-                    class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-full font-bold shadow-xs shadow-blue-500/30 flex items-center gap-2 transition-all transform hover:-translate-y-0.5 text-sm">
+                    class="bg-[#e60000] hover:bg-red-700 text-white px-5 py-2 rounded-full font-bold flex items-center gap-2 transition-all text-sm">
                 <span class="material-symbols-outlined text-lg">upload_file</span> แจ้งโอนแทน
             </button>
             <?php if($can_refund): ?>
             <button onclick="openRefundModal()"
-                    class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-full font-bold shadow-xs shadow-orange-500/30 flex items-center gap-2 transition-all transform hover:-translate-y-0.5 text-sm">
+                    class="bg-gray-700 hover:bg-gray-800 text-white px-5 py-2 rounded-full font-bold flex items-center gap-2 transition-all text-sm">
                 <span class="material-symbols-outlined text-lg">assignment_return</span> คืนเงิน
             </button>
             <?php endif; ?>
@@ -146,7 +146,7 @@ $has_refund = !empty($refund);
 
     <!-- Status Progress Bar -->
     <?php if(!in_array($order['status'], ['cancelled','refunded'])): ?>
-    <div class="bg-white rounded-[24px] shadow-xs p-8 mb-8 border border-gray-100/50 overflow-x-auto">
+    <div class="bg-white rounded-[24px] p-8 mb-8 overflow-x-auto">
         <div class="relative flex items-center justify-between min-w-[600px]">
             <div class="absolute left-0 top-1/3 transform -translate-y-1/2 w-full h-1 bg-gray-100 rounded-full -z-0"></div>
             <div class="absolute left-0 top-1/3 transform -translate-y-1/2 h-1 bg-[#e60000] rounded-full -z-0 transition-all duration-1000"
@@ -163,7 +163,7 @@ $has_refund = !empty($refund);
                 $isActive = $index <= $current_step_index;
             ?>
             <div class="relative z-10 flex flex-col items-center bg-white px-2">
-                <div class="w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all <?php echo $isActive ? 'bg-[#e60000] border-[#e60000] text-white shadow-md' : 'bg-white border-gray-200 text-gray-300'; ?>">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center transition-all <?php echo $isActive ? 'bg-[#e60000] text-white' : 'bg-gray-100 text-gray-300'; ?>">
                     <span class="material-symbols-outlined text-lg"><?php echo $step['icon']; ?></span>
                 </div>
                 <span class="text-xs font-bold mt-2 <?php echo $isActive ? 'text-[#e60000]' : 'text-gray-400'; ?>"><?php echo $step['label']; ?></span>
@@ -178,102 +178,136 @@ $has_refund = !empty($refund);
         <!-- LEFT COLUMN -->
         <div class="lg:col-span-2 space-y-8">
 
-            <!-- Items & Finance Table -->
-            <div class="bg-white rounded-[24px] shadow-xs border border-gray-100/50 overflow-hidden">
-                <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
-                    <h3 class="font-bold text-gray-800 flex items-center gap-2 text-lg">
-                        <span class="material-symbols-outlined text-gray-400">shopping_bag</span> รายการสินค้า & การเงิน
+            <!-- Items List -->
+            <div class="bg-white rounded-[24px] overflow-hidden">
+                <div class="p-6 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-800 text-lg flex items-center gap-2">
+                        <span class="material-symbols-outlined text-gray-400">shopping_bag</span>
+                        รายการสินค้า
                     </h3>
-                    <span class="bg-gray-100 text-gray-600 px-4 py-1.5 rounded-full text-sm font-bold"><?php echo count($items); ?> รายการ</span>
+                    <span class="text-sm text-gray-400"><?php echo count($items); ?> รายการ</span>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-50/50 text-xs text-gray-400 uppercase">
-                            <tr>
-                                <th class="p-5 pl-8">สินค้า</th>
-                                <th class="p-5">ร้านค้า</th>
-                                <th class="p-5 text-right">ยอดขาย</th>
-                                <th class="p-5 text-right text-emerald-600">ร้านได้</th>
-                                <th class="p-5 pr-8 text-center">โอนเงินร้านค้า</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-50 text-sm">
-                            <?php foreach($items as $item):
-                                $imgs  = json_decode($item['images'], true);
-                                $thumb = (!empty($imgs))
-                                    ? (strpos($imgs[0],'http')===0 ? $imgs[0] : '../../../'.$imgs[0])
-                                    : '../../../assets/images/no-image.png';
-                            ?>
-                            <tr class="hover:bg-gray-50/50 transition-colors">
-                                <td class="p-5 pl-8">
-                                    <div class="flex items-center gap-4">
-                                        <img src="<?php echo htmlspecialchars($thumb); ?>"
-                                             class="w-14 h-14 rounded-xl object-cover bg-gray-100 border border-gray-200 shrink-0"
-                                             onerror="this.src='../../../assets/images/no-image.png'">
-                                        <div>
-                                            <p class="font-bold text-gray-800 text-base line-clamp-1"><?php echo htmlspecialchars($item['product_name']); ?></p>
-                                            <p class="text-xs text-gray-500 mt-1">x<?php echo $item['quantity']; ?></p>
-                                        </div>
+                
+                <div class="px-6 pb-6 space-y-4">
+                    <?php 
+                    $total_seller_earning = 0;
+                    $total_platform_fee = 0;
+                    foreach($items as $item):
+                        $imgs  = json_decode($item['images'], true);
+                        $thumb = (!empty($imgs))
+                            ? (strpos($imgs[0],'http')===0 ? $imgs[0] : '../../../'.$imgs[0])
+                            : '../../../assets/images/no-image.png';
+                        $itemTotal = $item['price'] * $item['quantity'];
+                        $seller_earning = $item['seller_earning'] ?? 0;
+                        $platform_fee = $itemTotal - $seller_earning;
+                        $total_seller_earning += $seller_earning;
+                        $total_platform_fee += $platform_fee;
+                    ?>
+                    <div class="p-4 bg-gray-50 rounded-2xl">
+                        <div class="flex gap-4">
+                            <!-- Product Image -->
+                            <a href="../../../product-detail.php?id=<?php echo $item['product_id']; ?>" target="_blank" class="shrink-0">
+                                <img src="<?php echo htmlspecialchars($thumb); ?>"
+                                     class="w-16 h-16 rounded-xl object-cover bg-gray-200 hover:opacity-80 transition-opacity"
+                                     onerror="this.src='../../../assets/images/no-image.png'">
+                            </a>
+                            
+                            <!-- Product Info -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <a href="../../../product-detail.php?id=<?php echo $item['product_id']; ?>" target="_blank" 
+                                           class="font-bold text-gray-800 hover:text-[#e60000] transition-colors line-clamp-1 text-sm">
+                                            <?php echo htmlspecialchars($item['product_name']); ?>
+                                        </a>
+                                        <p class="text-xs text-gray-400 mt-0.5">
+                                            ฿<?php echo number_format($item['price']); ?> × <?php echo $item['quantity']; ?>
+                                            <?php if($item['shop_name']): ?>
+                                            · <?php echo htmlspecialchars($item['shop_name']); ?>
+                                            <?php endif; ?>
+                                        </p>
                                     </div>
-                                </td>
-                                <td class="p-5 text-gray-600"><?php echo htmlspecialchars($item['shop_name'] ?: 'N/A'); ?></td>
-                                <td class="p-5 text-right font-bold">฿<?php echo number_format($item['price'] * $item['quantity']); ?></td>
-                                <td class="p-5 text-right font-black text-emerald-600">฿<?php echo number_format($item['seller_earning']); ?></td>
-                                <td class="p-5 pr-8 text-center">
+                                    <p class="font-bold text-gray-900 shrink-0">฿<?php echo number_format($itemTotal); ?></p>
+                                </div>
+                                
+                                <!-- Finance Info -->
+                                <div class="flex items-center gap-4 mt-2 text-xs">
+                                    <span class="text-gray-400">ค่าคอม: <span class="text-gray-600 font-medium">฿<?php echo number_format($platform_fee); ?></span></span>
+                                    <span class="text-gray-400">ร้านได้: <span class="text-gray-800 font-bold">฿<?php echo number_format($seller_earning); ?></span></span>
+                                    
+                                    <!-- Payout Status -->
                                     <?php if(($item['payout_status'] ?? 'pending') == 'paid'): ?>
-                                        <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
-                                            <span class="material-symbols-outlined text-sm">check</span> จ่ายแล้ว
-                                        </span>
+                                        <span class="text-gray-500 ml-auto">✓ โอนแล้ว</span>
                                     <?php elseif($order['status'] == 'completed'): ?>
                                         <button onclick="updatePayout(<?php echo $item['id']; ?>, 'paid')"
-                                                class="text-xs font-bold text-white bg-gray-800 hover:bg-black px-3 py-1.5 rounded-full shadow-xs transition-all">
-                                            กดโอน
+                                                class="ml-auto text-xs font-bold text-white bg-gray-800 hover:bg-black px-3 py-1 rounded-full transition-all">
+                                            โอนเงิน
                                         </button>
                                     <?php else: ?>
-                                        <span class="text-xs text-gray-500 font-bold">รอจบงาน</span>
+                                        <span class="text-gray-400 ml-auto">รอสำเร็จ</span>
                                     <?php endif; ?>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                        <tfoot class="bg-gray-50/30 border-t border-gray-100">
-                            <?php 
-                            $product_total = $order['total_amount'] - ($order['shipping_cost'] ?? 0);
-                            $shipping_cost = $order['shipping_cost'] ?? 0;
-                            ?>
-                            <tr>
-                                <td colspan="4" class="p-5 text-right font-medium text-gray-500 text-sm">ราคาสินค้า</td>
-                                <td class="p-5 pr-8 text-right font-bold text-gray-800">฿<?php echo number_format($product_total, 2); ?></td>
-                            </tr>
-
-                            <tr>
-                                <td colspan="4" class="p-5 text-right font-medium text-gray-500 text-sm">
-                                    ค่าจัดส่ง
-                                </td>
-                                <td class="p-5 pr-8 text-right font-bold text-gray-800">
-                                    <?php if($shipping_cost > 0): ?>
-                                        +฿<?php echo number_format($shipping_cost, 2); ?>
-                                    <?php else: ?>
-                                        <span class="text-green-600 text-sm flex items-center justify-end gap-1">
-                                            ฟรีค่าส่ง
-                                        </span>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                            <tr class="border-t border-gray-200">
-                                <td colspan="4" class="p-5 text-right font-bold text-gray-700 text-base">ยอดรวมสุทธิ</td>
-                                <td class="p-5 pr-8 text-right text-2xl font-black text-[#e60000]">฿<?php echo number_format($order['total_amount'], 2); ?></td>
-                            </tr>
-                        </tfoot>
-                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="flex items-center gap-3 mt-3 pt-3 border-t border-gray-200/50">
+                            <a href="../products/form.php?id=<?php echo $item['product_id']; ?>" 
+                               class="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-[#e60000] transition-colors">
+                                <span class="material-symbols-outlined text-sm">edit</span> แก้ไข
+                            </a>
+                            <a href="../../../product-detail.php?id=<?php echo $item['product_id']; ?>" target="_blank"
+                               class="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-[#e60000] transition-colors">
+                                <span class="material-symbols-outlined text-sm">visibility</span> ดูหน้าร้าน
+                            </a>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                
+                <!-- Summary -->
+                <?php 
+                $product_total = $order['total_amount'] - ($order['shipping_cost'] ?? 0);
+                $shipping_cost = $order['shipping_cost'] ?? 0;
+                ?>
+                <div class="bg-gray-50 p-6">
+                    <div class="grid grid-cols-2 gap-6">
+                        <!-- Left: Finance Summary -->
+                        <div class="space-y-1 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">ค่าคอมรวม</span>
+                                <span class="font-medium text-gray-600">฿<?php echo number_format($total_platform_fee); ?></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">ร้านค้าได้รับรวม</span>
+                                <span class="font-bold text-gray-800">฿<?php echo number_format($total_seller_earning); ?></span>
+                            </div>
+                        </div>
+                        
+                        <!-- Right: Order Summary -->
+                        <div class="space-y-1 text-sm text-right">
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">สินค้า</span>
+                                <span class="font-medium">฿<?php echo number_format($product_total); ?></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-400">ค่าส่ง</span>
+                                <span class="font-medium"><?php echo $shipping_cost > 0 ? '฿'.number_format($shipping_cost) : 'ฟรี'; ?></span>
+                            </div>
+                            <div class="flex justify-between pt-2 border-t border-gray-200">
+                                <span class="font-bold text-gray-700">รวม</span>
+                                <span class="text-lg font-black text-[#e60000]">฿<?php echo number_format($order['total_amount']); ?></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- Order Activity Timeline ★ NEW -->
-            <div class="bg-white rounded-[24px] shadow-xs border border-gray-100/50 p-6 md:p-8">
+            <div class="bg-white rounded-[24px] p-6 md:p-8">
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="font-bold text-gray-800 flex items-center gap-2 text-lg">
-                        <span class="material-symbols-outlined text-[#e60000]">timeline</span>
+                        <span class="material-symbols-outlined text-gray-400">timeline</span>
                         Activity Log
                         <span id="timelineCount" class="text-xs bg-gray-100 text-gray-500 font-bold px-2.5 py-1 rounded-full hidden"></span>
                     </h3>
@@ -289,7 +323,7 @@ $has_refund = !empty($refund);
             </div>
 
             <!-- Shipping Timeline -->
-            <div class="bg-white rounded-[24px] shadow-xs border border-gray-100/50 p-6 md:p-8">
+            <div class="bg-white rounded-[24px] p-6 md:p-8">
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="font-bold text-gray-800 flex items-center gap-2 text-lg">
                         <span class="material-symbols-outlined text-gray-400">local_shipping</span> ไทม์ไลน์การขนส่ง
@@ -303,25 +337,25 @@ $has_refund = !empty($refund);
                     </button>
                 </div>
 
-                <form id="shippingForm" class="hidden mb-8 bg-gray-50 p-6 rounded-[24px] border border-gray-100 shadow-inner" onsubmit="addShippingLog(event)">
+                <form id="shippingForm" class="hidden mb-8 bg-gray-50 p-6 rounded-[24px]" onsubmit="addShippingLog(event)">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div>
                             <label class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5 block">หัวข้อสถานะ *</label>
                             <input type="text" name="status_title" placeholder="เช่น ถึงศูนย์คัดแยก, กำลังนำส่ง"
-                                   class="w-full bg-white rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-[#e60000] focus:border-[#e60000] outline-none shadow-xs" required>
+                                   class="w-full bg-white rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#e60000] outline-none" required>
                         </div>
                         <div>
                             <label class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5 block">สถานที่</label>
                             <input type="text" name="location" placeholder="เช่น ศูนย์กระจายสินค้า กรุงเทพ"
-                                   class="w-full bg-white rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-[#e60000] focus:border-[#e60000] outline-none shadow-xs">
+                                   class="w-full bg-white rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#e60000] outline-none">
                         </div>
                     </div>
                     <div class="mb-4">
                         <label class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5 block">รายละเอียดเพิ่มเติม</label>
                         <textarea name="description" placeholder="คำอธิบายเพิ่มเติม..."
-                                  class="w-full bg-white rounded-xl border border-gray-200 px-4 py-3 text-sm focus:ring-2 focus:ring-[#e60000] outline-none shadow-xs" rows="2"></textarea>
+                                  class="w-full bg-white rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#e60000] outline-none" rows="2"></textarea>
                     </div>
-                    <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-gray-200">
+                    <div class="flex justify-between items-center bg-white p-3 rounded-xl">
                         <input type="file" name="evidence" accept="image/*"
                                class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-gray-100 file:text-gray-600 hover:file:bg-gray-200">
                         <button type="submit" class="bg-gray-800 text-white px-6 py-2.5 rounded-full text-sm font-bold hover:bg-black transform hover:-translate-y-0.5 transition-all">
@@ -339,7 +373,7 @@ $has_refund = !empty($refund);
                 <div class="relative pl-6 border-l-2 border-dashed border-gray-200 space-y-6 ml-2">
                     <?php foreach($shipping_logs as $log): ?>
                     <div class="relative pl-4 group">
-                        <div class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-gray-700 border-4 border-white shadow-md group-hover:scale-125 transition-transform"></div>
+                        <div class="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-gray-700 group-hover:scale-125 transition-transform"></div>
                         <div class="flex items-start justify-between gap-2">
                             <p class="font-bold text-gray-800 text-base"><?php echo htmlspecialchars($log['status_title']); ?></p>
                             <span class="text-[10px] text-gray-400 font-medium shrink-0"><?php echo date('d/m H:i', strtotime($log['created_at'])); ?></span>
@@ -355,7 +389,7 @@ $has_refund = !empty($refund);
                         <?php endif; ?>
                         <?php if(!empty($log['evidence_image'])): ?>
                         <img src="../../../<?php echo htmlspecialchars($log['evidence_image']); ?>"
-                             class="mt-2 w-28 h-28 object-cover rounded-xl border border-gray-200 cursor-pointer hover:scale-105 transition-transform"
+                             class="mt-2 w-28 h-28 object-cover rounded-xl bg-gray-100 cursor-pointer hover:scale-105 transition-transform"
                              onclick="window.open(this.src)" title="คลิกขยาย">
                         <?php endif; ?>
                     </div>
@@ -364,13 +398,33 @@ $has_refund = !empty($refund);
                 <?php endif; ?>
             </div>
 
+            <!-- Internal Notes (Admin Only) -->
+            <div class="bg-white rounded-[24px] p-6 md:p-8">
+                <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2 text-lg">
+                    <span class="material-symbols-outlined text-gray-400">sticky_note_2</span> โน้ตภายใน
+                    <span class="text-xs text-gray-400 font-normal ml-1">(ลูกค้าไม่เห็น)</span>
+                </h3>
+                <div id="internalNotes" class="space-y-3 mb-4 max-h-[200px] overflow-y-auto">
+                    <div class="text-center text-gray-300 py-4">
+                        <span class="material-symbols-outlined">sync</span>
+                    </div>
+                </div>
+                <form onsubmit="addInternalNote(event)" class="flex gap-2">
+                    <input type="text" name="note" placeholder="เพิ่มโน้ต..."
+                           class="flex-1 bg-gray-100 rounded-full px-4 py-2.5 text-sm focus:ring-2 focus:ring-[#e60000] outline-none">
+                    <button type="submit" class="bg-gray-800 text-white px-4 py-2.5 rounded-full text-sm font-bold hover:bg-black transition-colors">
+                        เพิ่ม
+                    </button>
+                </form>
+            </div>
+
             <!-- Chat -->
-            <div class="bg-white rounded-[24px] shadow-xs border border-gray-100/50 p-6 md:p-8">
+            <div class="bg-white rounded-[24px] p-6 md:p-8">
                 <h3 class="font-bold text-gray-800 mb-6 flex items-center gap-2 text-lg">
                     <span class="material-symbols-outlined text-gray-400">forum</span> สนทนากับลูกค้า
                 </h3>
                 <div id="chatContainer"
-                     class="bg-gray-50/50 rounded-[24px] p-6 h-[400px] overflow-y-auto mb-4 border border-gray-100 flex flex-col gap-3 custom-scrollbar">
+                     class="bg-gray-50/50 rounded-[24px] p-6 h-[400px] overflow-y-auto mb-4 flex flex-col gap-3 custom-scrollbar">
                     <div class="m-auto text-center opacity-40">
                         <span class="material-symbols-outlined text-4xl animate-pulse">sync</span>
                         <p class="font-bold mt-2 text-xs">กำลังโหลดข้อความ...</p>
@@ -378,10 +432,10 @@ $has_refund = !empty($refund);
                 </div>
                 <form onsubmit="sendMessage(event)" class="relative flex items-center gap-2">
                     <input type="text" name="message" placeholder="พิมพ์ข้อความตอบกลับ..."
-                           class="w-full bg-gray-100 border-none rounded-full pl-6 pr-14 py-4 text-sm focus:ring-2 focus:ring-[#e60000] shadow-xs transition-all outline-none"
+                           class="w-full bg-gray-100 rounded-full pl-6 pr-14 py-4 text-sm focus:ring-2 focus:ring-[#e60000] transition-all outline-none"
                            required autocomplete="off">
                     <button type="submit"
-                            class="absolute right-2 w-10 h-10 bg-[#e60000] text-white rounded-full flex items-center justify-center hover:bg-red-700 shadow-md transition-all hover:scale-105">
+                            class="absolute right-2 w-10 h-10 bg-[#e60000] text-white rounded-full flex items-center justify-center hover:bg-red-700 transition-all">
                         <span class="material-symbols-outlined text-xl ml-0.5">send</span>
                     </button>
                 </form>
@@ -392,14 +446,14 @@ $has_refund = !empty($refund);
         <div class="space-y-6">
 
             <!-- Status Manager -->
-            <div class="bg-white rounded-[24px] shadow-xs border border-gray-100/50 p-6 md:p-8 relative overflow-hidden group">
+            <div class="bg-white rounded-[24px] p-6 md:p-8 relative overflow-hidden group">
                 <div class="absolute top-0 right-0 -mt-6 -mr-6 w-32 h-32 bg-red-50 rounded-full blur-3xl opacity-40 group-hover:opacity-70 transition-opacity"></div>
                 <h3 class="font-bold text-gray-800 mb-5 flex items-center gap-2 relative z-10 text-lg">
-                    <span class="material-symbols-outlined text-[#e60000]">tune</span> จัดการสถานะ
+                    <span class="material-symbols-outlined text-gray-400">tune</span> จัดการสถานะ
                 </h3>
                 <div class="relative z-10 flex flex-col gap-3">
                     <select id="manualStatus"
-                            class="w-full bg-gray-50 border border-gray-200 rounded-full px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#e60000] focus:border-[#e60000] outline-none shadow-xs">
+                            class="w-full bg-gray-100 rounded-full px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#e60000] outline-none">
                         <option value="pending_payment"    <?php echo $order['status']=='pending_payment'    ?'selected':''; ?>>⏳ รอชำระเงิน</option>
                         <option value="pending_slip_check" <?php echo $order['status']=='pending_slip_check' ?'selected':''; ?>>⚠️ รอตรวจสลิป</option>
                         <option value="paid"               <?php echo $order['status']=='paid'               ?'selected':''; ?>>✅ ชำระแล้ว</option>
@@ -413,7 +467,7 @@ $has_refund = !empty($refund);
                         </optgroup>
                     </select>
                     <button onclick="updateStatusManual()"
-                            class="w-full bg-gray-900 hover:bg-black text-white py-3 rounded-full font-bold shadow-xs transition-all transform hover:-translate-y-0.5 text-sm flex justify-center items-center gap-2">
+                            class="w-full bg-gray-900 hover:bg-black text-white py-3 rounded-full font-bold transition-all text-sm flex justify-center items-center gap-2">
                         <span class="material-symbols-outlined text-lg">save</span> บันทึกสถานะใหม่
                     </button>
                 </div>
@@ -421,13 +475,13 @@ $has_refund = !empty($refund);
 
             <!-- Refund Card ★ NEW -->
             <?php if($has_refund): ?>
-            <div class="rounded-[24px] shadow-xs border p-6 md:p-8
+            <div class="rounded-[24px] p-6 md:p-8
                 <?php
-                $rc = ['pending'=>'bg-orange-50 border-orange-100',
-                       'approved'=>'bg-blue-50 border-blue-100',
-                       'completed'=>'bg-emerald-50 border-emerald-100',
-                       'rejected'=>'bg-gray-50 border-gray-100'];
-                echo $rc[$refund['status']] ?? 'bg-gray-50 border-gray-100';
+                $rc = ['pending'=>'bg-gray-100',
+                       'approved'=>'bg-gray-200',
+                       'completed'=>'bg-gray-100',
+                       'rejected'=>'bg-gray-50'];
+                echo $rc[$refund['status']] ?? 'bg-gray-50';
                 ?>">
                 <h3 class="font-bold mb-4 flex items-center gap-2 text-base
                     <?php echo $refund['status']=='completed' ? 'text-emerald-800' : ($refund['status']=='rejected' ? 'text-gray-600' : 'text-orange-800'); ?>">
@@ -472,7 +526,7 @@ $has_refund = !empty($refund);
             <?php endif; ?>
 
             <!-- Customer Info -->
-            <div class="bg-white rounded-[24px] shadow-xs border border-gray-100/50 p-6 md:p-8">
+            <div class="bg-white rounded-[24px] p-6 md:p-8">
                 <h3 class="font-bold text-gray-800 mb-5 flex items-center gap-2 text-lg border-b border-gray-50 pb-3">
                     <span class="material-symbols-outlined text-gray-400">person</span> ข้อมูลลูกค้า
                 </h3>
@@ -489,7 +543,7 @@ $has_refund = !empty($refund);
                     <?php if(!empty($order['customer_phone'])): ?>
                     <a href="tel:<?php echo preg_replace('/[^0-9+]/','',$order['customer_phone']); ?>"
                        class="flex items-center gap-3 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors group">
-                        <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 shadow-xs">
+                        <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0">
                             <span class="material-symbols-outlined text-gray-400 text-[18px] group-hover:text-[#e60000] transition-colors">call</span>
                         </div>
                         <div>
@@ -501,7 +555,7 @@ $has_refund = !empty($refund);
                     <?php if(!empty($order['customer_email'])): ?>
                     <a href="mailto:<?php echo htmlspecialchars($order['customer_email']); ?>"
                        class="flex items-center gap-3 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors group">
-                        <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 shadow-xs">
+                        <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0">
                             <span class="material-symbols-outlined text-gray-400 text-[18px] group-hover:text-[#e60000] transition-colors">mail</span>
                         </div>
                         <div class="min-w-0">
@@ -514,7 +568,7 @@ $has_refund = !empty($refund);
             </div>
 
             <!-- Shipping Info + Tracking -->
-            <div class="bg-white rounded-[24px] shadow-xs border border-gray-100/50 p-6 md:p-8">
+            <div class="bg-white rounded-[24px] p-6 md:p-8">
                 <div class="flex justify-between items-center mb-5 border-b border-gray-50 pb-3">
                     <h3 class="font-bold text-gray-800 text-lg">ที่อยู่จัดส่ง</h3>
                     <button onclick="openEditAddressModal()"
@@ -530,7 +584,7 @@ $has_refund = !empty($refund);
                         $hasStructured = !empty($order['shipping_province']) || !empty($order['shipping_district']);
                         ?>
                         <?php if($hasStructured): ?>
-                        <div class="bg-gray-50 p-4 rounded-xl text-sm text-gray-600 leading-relaxed font-medium border border-gray-100 mt-2" id="displayAddressBox">
+                        <div class="bg-gray-50 p-4 rounded-xl text-sm text-gray-600 leading-relaxed font-medium mt-2" id="displayAddressBox">
                             <?php if(!empty($order['shipping_house_no'])): ?>
                             <p><?php echo htmlspecialchars($order['shipping_house_no']); ?></p>
                             <?php endif; ?>
@@ -542,7 +596,7 @@ $has_refund = !empty($refund);
                             </p>
                         </div>
                         <?php else: ?>
-                        <div class="bg-gray-50 p-4 rounded-xl text-sm text-gray-600 leading-relaxed font-medium border border-gray-100 mt-2" id="displayAddressBox">
+                        <div class="bg-gray-50 p-4 rounded-xl text-sm text-gray-600 leading-relaxed font-medium mt-2" id="displayAddressBox">
                             <?php echo nl2br(htmlspecialchars($order['shipping_address'])); ?>
                         </div>
                         <?php endif; ?>
@@ -559,15 +613,15 @@ $has_refund = !empty($refund);
                         <input type="text" id="trackingInput"
                                value="<?php echo htmlspecialchars($order['tracking_number'] ?? ''); ?>"
                                placeholder="เลขพัสดุ..."
-                               class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-bold tracking-wider mb-3 focus:ring-2 focus:ring-[#e60000] focus:border-[#e60000] outline-none">
+                               class="w-full bg-gray-100 rounded-xl px-4 py-3 text-sm font-bold tracking-wider mb-3 focus:ring-2 focus:ring-[#e60000] outline-none">
                         <select id="providerInput"
-                                class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm mb-3 font-medium text-gray-700 focus:ring-2 focus:ring-[#e60000] outline-none">
+                                class="w-full bg-gray-100 rounded-xl px-4 py-3 text-sm mb-3 font-medium text-gray-700 focus:ring-2 focus:ring-[#e60000] outline-none">
                             <option value="">เลือกขนส่ง...</option>
                             <?php foreach($providers as $p): ?>
                             <option value="<?php echo htmlspecialchars($p); ?>" <?php echo ($order['shipping_provider'] ?? '') === $p ? 'selected' : ''; ?>><?php echo htmlspecialchars($p); ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <button onclick="saveTracking()" class="w-full bg-[#e60000] text-white py-2 rounded-full text-sm font-bold hover:bg-red-700 transition-colors shadow-xs shadow-red-500/20">
+                        <button onclick="saveTracking()" class="w-full bg-[#e60000] text-white py-2 rounded-full text-sm font-bold hover:bg-red-700 transition-colors">
                             บันทึก Tracking
                         </button>
                     </div>
@@ -575,7 +629,7 @@ $has_refund = !empty($refund);
             </div>
 
             <!-- Slip Viewer with Easy Slip Integration -->
-            <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 md:p-8">
+            <div class="bg-white rounded-[24px] p-6 md:p-8">
                 <h3 class="font-bold text-gray-800 mb-5 flex justify-between items-center text-lg">
                     <span class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-gray-400">receipt</span> หลักฐานการโอน
@@ -590,7 +644,7 @@ $has_refund = !empty($refund);
                 <?php if($slip_url): ?>
                 <div class="relative group mb-4">
                     <img src="<?php echo htmlspecialchars($slip_url); ?>"
-                         class="w-full rounded-[20px] border border-gray-100 cursor-pointer hover:scale-[1.02] transition-transform duration-300 shadow-xs"
+                         class="w-full rounded-[20px] bg-gray-100 cursor-pointer hover:scale-[1.02] transition-transform duration-300"
                          onclick="window.open('<?php echo htmlspecialchars($slip_url); ?>')" alt="Slip">
                     <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-[20px] flex items-center justify-center pointer-events-none">
                         <span class="text-white font-bold text-sm flex items-center gap-2">
@@ -608,12 +662,12 @@ $has_refund = !empty($refund);
                 ?>
                 
                 <?php if($verification): ?>
-                <div class="mb-4 p-5 rounded-[20px] border-2 
+                <div class="mb-4 p-5 rounded-[20px] 
                     <?php 
-                    if($verification['verification_status'] == 'verified') echo 'bg-green-50 border-green-200';
-                    elseif($verification['verification_status'] == 'failed') echo 'bg-red-50 border-red-200';
-                    elseif($verification['verification_status'] == 'duplicate') echo 'bg-orange-50 border-orange-200';
-                    else echo 'bg-gray-50 border-gray-200';
+                    if($verification['verification_status'] == 'verified') echo 'bg-gray-100';
+                    elseif($verification['verification_status'] == 'failed') echo 'bg-red-50';
+                    elseif($verification['verification_status'] == 'duplicate') echo 'bg-gray-200';
+                    else echo 'bg-gray-50';
                     ?>">
                     
                     <div class="flex items-start gap-3">
@@ -704,7 +758,7 @@ $has_refund = !empty($refund);
                 </div>
                 <?php endif; ?>
                 
-                <?php if(in_array($order['status'], ['pending_slip_check', 'paid'])): ?>
+                <?php if(in_array($order['status'], ['pending_slip_check', 'paid', 'shipping', 'completed'])): ?>
                 <div class="grid grid-cols-3 gap-2">
                     <!-- ★ ปุ่มตรวจสอบสลิป - Capsule Design -->
                     <button onclick="verifySlipWithEasySlip(<?php echo $order['id']; ?>)"
@@ -1170,9 +1224,10 @@ function submitRefund(e) {
     .then(data => {
         document.getElementById('refundModal').classList.add('hidden');
         if(data.success) {
-            Swal.fire({ icon: 'success', title: 'สร้างคำขอคืนเงินแล้ว', timer: 1500, showConfirmButton: false })
-                .then(() => location.reload());
-        } else Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
+            showSuccessPopup('สร้างคำขอคืนเงินแล้ว');
+        } else {
+            Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
+        }
     });
 }
 
@@ -1205,9 +1260,10 @@ function confirmRefundAction() {
     .then(r => r.json())
     .then(data => {
         if(data.success) {
-            Swal.fire({ icon: 'success', title: 'สำเร็จ', timer: 1200, showConfirmButton: false })
-                .then(() => location.reload());
-        } else Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
+            showSuccessPopup('ดำเนินการสำเร็จ');
+        } else {
+            Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
+        }
     });
 }
 
@@ -1220,9 +1276,10 @@ function postApi(data) {
     .then(r => r.json())
     .then(data => {
         if(data.success) {
-            Swal.fire({ icon: 'success', title: 'สำเร็จ', timer: 1000, showConfirmButton: false })
-                .then(() => location.reload());
-        } else Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
+            showSuccessPopup('อัปเดตสำเร็จ');
+        } else {
+            Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
+        }
     });
 }
 
@@ -1234,11 +1291,107 @@ function saveTracking() {
     postApi({ action: 'update_tracking', provider, tracking });
 }
 
+// ── Internal Notes ───────────────────────────────────────────
+function loadInternalNotes() {
+    fetch('api.php?action=get_internal_notes&order_id=' + ORDER_ID)
+    .then(r => r.json())
+    .then(data => {
+        const container = document.getElementById('internalNotes');
+        if (!data.success || !data.notes.length) {
+            container.innerHTML = '<p class="text-center text-gray-300 text-xs py-4">ยังไม่มีโน้ต</p>';
+            return;
+        }
+        let html = '';
+        data.notes.forEach(n => {
+            html += `<div class="bg-gray-50 rounded-xl px-4 py-3 text-sm">
+                <div class="flex justify-between items-start gap-2">
+                    <p class="text-gray-700">${n.note}</p>
+                    <button onclick="deleteNote(${n.id})" class="text-gray-300 hover:text-red-500 transition-colors shrink-0">
+                        <span class="material-symbols-outlined text-sm">close</span>
+                    </button>
+                </div>
+                <p class="text-xs text-gray-400 mt-1">${n.admin_name} · ${n.created_fmt}</p>
+            </div>`;
+        });
+        container.innerHTML = html;
+    });
+}
+
+function addInternalNote(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    fd.append('action', 'add_internal_note');
+    fd.append('order_id', ORDER_ID);
+    fetch('api.php', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) { e.target.reset(); loadInternalNotes(); }
+        else Swal.fire({ icon: 'error', text: data.message });
+    });
+}
+
+function deleteNote(noteId) {
+    const fd = new FormData();
+    fd.append('action', 'delete_internal_note');
+    fd.append('note_id', noteId);
+    fd.append('order_id', ORDER_ID);
+    fetch('api.php', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) loadInternalNotes();
+    });
+}
+
+loadInternalNotes();
+
 // ── Modal Helpers ─────────────────────────────────────────────
 function openManualPaymentModal() { document.getElementById('manualPaymentModal').classList.remove('hidden'); }
-function submitManualPayment(e)   { e.preventDefault(); const fd = new FormData(e.target); fd.append('action','manual_payment'); fd.append('order_id',ORDER_ID); fetch('api.php',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{document.getElementById('manualPaymentModal').classList.add('hidden');if(d.success){Swal.fire({icon:'success',title:'บันทึกแล้ว',timer:1200,showConfirmButton:false}).then(()=>location.reload());}else Swal.fire({icon:'error',title:'ผิดพลาด',text:d.message});}); }
-function addShippingLog(e)        { e.preventDefault(); postApi(Object.fromEntries(new FormData(e.target))); /* handled by form */ const fd=new FormData(e.target);fd.append('action','add_shipping_log');fd.append('order_id',ORDER_ID);fetch('api.php',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{if(d.success){Swal.fire({icon:'success',timer:1000,showConfirmButton:false}).then(()=>location.reload());}else Swal.fire({icon:'error',text:d.message});}); }
-function addNote(e)               { e.preventDefault(); const fd=new FormData(e.target);fd.append('action','add_note');fd.append('order_id',ORDER_ID);fetch('api.php',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{if(d.success){Swal.fire({icon:'success',timer:800,showConfirmButton:false}).then(()=>location.reload());}else Swal.fire({icon:'error',text:d.message});}); }
+function submitManualPayment(e) { 
+    e.preventDefault(); 
+    const fd = new FormData(e.target); 
+    fd.append('action','manual_payment'); 
+    fd.append('order_id',ORDER_ID); 
+    fetch('api.php',{method:'POST',body:fd})
+        .then(r=>r.json())
+        .then(d=>{
+            document.getElementById('manualPaymentModal').classList.add('hidden');
+            if(d.success) {
+                showSuccessPopup('บันทึกการแจ้งโอนแล้ว');
+            } else {
+                Swal.fire({icon:'error',title:'ผิดพลาด',text:d.message});
+            }
+        }); 
+}
+function addShippingLog(e) { 
+    e.preventDefault(); 
+    const fd = new FormData(e.target);
+    fd.append('action','add_shipping_log');
+    fd.append('order_id',ORDER_ID);
+    fetch('api.php',{method:'POST',body:fd})
+        .then(r=>r.json())
+        .then(d=>{
+            if(d.success) {
+                showSuccessPopup('บันทึก Shipping Log แล้ว');
+            } else {
+                Swal.fire({icon:'error',text:d.message});
+            }
+        }); 
+}
+function addNote(e) { 
+    e.preventDefault(); 
+    const fd = new FormData(e.target);
+    fd.append('action','add_note');
+    fd.append('order_id',ORDER_ID);
+    fetch('api.php',{method:'POST',body:fd})
+        .then(r=>r.json())
+        .then(d=>{
+            if(d.success) {
+                showSuccessPopup('บันทึกโน้ตแล้ว');
+            } else {
+                Swal.fire({icon:'error',text:d.message});
+            }
+        }); 
+}
 </script>
 
 <script>
@@ -1356,13 +1509,7 @@ function submitEditAddress(e) {
         btn.innerHTML = '<span class="material-symbols-outlined text-lg">save</span> บันทึกที่อยู่ใหม่';
         if (data.success) {
             closeEditAddressModal();
-            Swal.fire({
-                icon: 'success',
-                title: 'อัปเดตที่อยู่แล้ว',
-                html: '<p class="text-sm text-gray-500 mt-1">' + (data.full_address || '') + '</p>',
-                timer: 2000,
-                showConfirmButton: false
-            }).then(() => location.reload());
+            showSuccessPopup('อัปเดตที่อยู่แล้ว');
         } else {
             Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
         }
@@ -1558,6 +1705,43 @@ function openVerifyDetailsModal(orderId) {
     // TODO: Implement แสดงประวัติการตรวจสอบทั้งหมด
     alert('Feature: ดูประวัติการตรวจสอบ (Coming Soon)');
 }
+
+// ========================================
+// SUCCESS POPUP (ตามที่ตกลงกันไว้)
+// ========================================
+function showSuccessPopup(message = 'บันทึกสำเร็จ') {
+    document.getElementById('successMessage').textContent = message;
+    document.getElementById('successModal').classList.remove('hidden');
+}
+
+function continueEditing() {
+    document.getElementById('successModal').classList.add('hidden');
+    // อยู่หน้านี้ต่อ - reload เพื่อ refresh data
+    location.reload();
+}
+
+function goToList() {
+    window.location.href = 'index.php';
+}
 </script>
+
+<!-- Success Modal (ตามที่ตกลงกันไว้) -->
+<div id="successModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] hidden">
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl">
+        <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span class="material-symbols-outlined text-5xl text-green-600">check_circle</span>
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">สำเร็จ!</h3>
+        <p id="successMessage" class="text-sm text-gray-500 text-center mb-6">บันทึกเรียบร้อยแล้ว</p>
+        <div class="flex gap-3">
+            <button onclick="continueEditing()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">edit</span> แก้ไขต่อ
+            </button>
+            <button onclick="goToList()" class="flex-1 bg-[#e60000] hover:bg-red-700 text-white py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">list</span> ไปหน้ารายการ
+            </button>
+        </div>
+    </div>
+</div>
 
 <?php require_once '../../includes/footer.php'; ?>

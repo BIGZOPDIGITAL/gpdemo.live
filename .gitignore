@@ -1,0 +1,29 @@
+# SFTP Config (มี password - ห้าม commit)
+.vscode/sftp.json
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+config.local.php
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+error_log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Uploads (ถ้ามี)
+/uploads/*
+!/uploads/.gitkeep

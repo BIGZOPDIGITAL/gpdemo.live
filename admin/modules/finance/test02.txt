@@ -1,0 +1,4 @@
+Test SFTP Sync #02
+Created: 2024
+Module: Finance
+Status: Testing sync after extension install

@@ -1,6 +1,6 @@
 <?php
 // File: admin/modules/ai/api-pro.php
-// VERSION: Level 8.5 - GP Parts Enterprise (Full Schema + Analytics + JSON Logic)
+// VERSION: Level 8.7 - GP Parts Enterprise (+ Strict Enforcement + Anti-Poison)
 
 ob_start();
 
@@ -10,9 +10,9 @@ ini_set('log_errors', 1);
 
 session_start();
 
-// เรียกใช้ไฟล์ Config และ Functions ของ Admin ตามที่คุณระบุ
+// เรียกใช้ไฟล์ Config และ Functions ของ Admin
 require_once '../../../config/database.php';
-require_once '../../includes/functions.php'; 
+require_once '../../includes/functions.php';
 
 // --- [SECURITY] เชื่อมต่อ DB แบบ Read-only สำหรับ AI ---
 try {
@@ -48,8 +48,18 @@ try {
 
     $api_key = trim(get_setting('gemini_api_key'));
     $input = json_decode(file_get_contents('php://input'), true);
-    $user_question = $input['question'] ?? '';
+    
+    // [FIX 1] ดักจับคำถามว่างเปล่า
+    $user_question = trim($input['question'] ?? '');
     $history = $input['history'] ?? [];
+
+    if (empty($user_question)) {
+        echo json_encode([
+            'answer' => 'กรุณาระบุคำถาม หรือพิมพ์สิ่งที่คุณต้องการค้นหาครับ', 
+            'mode' => 'pro'
+        ]);
+        exit;
+    }
 
     $model = "gemini-2.0-flash"; 
 
@@ -113,6 +123,29 @@ try {
         id, product_id, source_page, created_at
     )
 
+    [Promotions & Support]
+    - promotions (
+        id, title, subtitle, cover_image, link_url,
+        status ENUM('active','inactive'), start_date, end_date, sort_order, created_at
+    )
+    - support_tickets (
+        id, ticket_number, user_id, category_id, order_id, subject,
+        status ENUM('open','pending','in_progress','resolved','closed'),
+        priority ENUM('low','medium','urgent'), assigned_admin_id, resolved_at,
+        created_at, updated_at
+    )
+    - ticket_messages (id, ticket_id, sender_type, sender_id, message, is_internal, is_read, attachments, created_at)
+    - product_inquiries (
+        id, product_id, user_id, sender_type ENUM('user','admin'), message, is_read, created_at
+    )
+
+    [User Engagement]
+    - favorites (user_id, product_id)
+    - user_garage (
+        id, user_id, vehicle_brand_id, vehicle_model_id, brand, model_name,
+        manufacture_year, vehicle_image, is_primary, created_at
+    )
+
     Relationships:
     - products.seller_id = users.id
     - orders.user_id = users.id
@@ -161,6 +194,24 @@ try {
     }
     ```
 
+    **CRITICAL 4: Date Phrase Hints**
+    - วันนี้ = DATE(created_at) = CURDATE() หรือ DATE(column) = CURDATE()
+    - สัปดาห์นี้ = YEARWEEK(created_at) = YEARWEEK(NOW())
+    - เดือนนี้ = MONTH(created_at) = MONTH(NOW()) AND YEAR(created_at) = YEAR(NOW())
+    - เมื่อวาน = DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+    - 7 วันที่ผ่านมา = created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+    - 30 วันล่าสุด = created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+
+    **CRITICAL 5: Always use LIMIT**
+    - ทุก SELECT ที่ return รายการ (ไม่ใช่ aggregate เช่น COUNT/SUM เดี่ยว) ต้องมี LIMIT
+    - ใช้ LIMIT 50 หรือ LIMIT 100 เป็นค่าเริ่มต้นเพื่อป้องกันผลลัพธ์มากเกินไป
+
+    **CRITICAL 6: ห้ามตอบแบบทั่วไป (สำคัญมาก)**
+    - เมื่อผู้ใช้ถามเรื่อง ยอดขาย ออเดอร์ สินค้า กราฟ วิเคราะห์ สรุป หรือข้อมูลใดๆ
+    - **ห้าม** ตอบว่า \"พร้อมรับคำสั่งครับ\" \"มีอะไรให้ช่วย\" \"แจ้งความต้องการได้เลย\" หรือถามกลับ
+    - **ต้อง** เขียน SQL ใน block ```sql ... ``` แล้วดึงข้อมูลจริงทุกครั้ง
+    - ถ้าไม่แน่ใจให้เขียน SQL ตามที่เข้าใจ แล้วดึงข้อมูลก่อน
+
     **General Rules**:
     - ตอบ SQL ภายใน ```sql ... ```
     - ห้ามปฏิเสธก่อนลองเขียน SQL
@@ -172,7 +223,7 @@ try {
 
     $contents = [
         ["role" => "user", "parts" => [["text" => $system_prompt]]],
-        ["role" => "model", "parts" => [["text" => "รับทราบครับ ผมเข้าใจโครงสร้าง GP Parts ดีครับ จะเน้นเรื่อง: 1. JSON Compatible Models 2. Analytics จาก Search Logs 3. แยกแยะ GMV กับ Revenue ให้ถูกต้องครับ"]]]
+        ["role" => "model", "parts" => [["text" => "รับทราบครับ ทุกคำถามเกี่ยวกับข้อมูล/ยอดขาย/ออเดอร์/กราฟ ผมจะตอบด้วย SQL ใน block ```sql ... ``` เสมอ ไม่ตอบแบบทั่วไปเช่น พร้อมรับคำสั่ง หรือถามกลับ"]]]
     ];
 
     // === [FEATURE B] Few-shot Learning ===
@@ -205,11 +256,21 @@ try {
         error_log("Few-shot loading error: " . $e->getMessage());
     }
     
-    // Append History
+    // --- [FIX 2] Append History: ส่งเฉพาะคำถามของ User เพื่อบอก Context ---
+    $history_text = "";
     foreach (array_slice($history, -6) as $msg) {
-        $contents[] = ["role" => ($msg['role'] == 'user' ? 'user' : 'model'), "parts" => [["text" => strip_tags($msg['content'])]]];
+        if (!is_array($msg) || ($msg['role'] ?? '') === 'model') continue; 
+        $history_text .= "- " . strip_tags($msg['content'] ?? '') . "\n";
     }
-    $contents[] = ["role" => "user", "parts" => [["text" => $user_question]]];
+
+    $final_prompt_text = "";
+    if (!empty($history_text)) {
+        $final_prompt_text .= "บริบทคำถามก่อนหน้า:\n" . $history_text . "\n\nคำถามปัจจุบัน: ";
+    }
+    $final_prompt_text .= $user_question;
+    $final_prompt_text .= "\n\n[คำสั่งบังคับระดับสูงสุด]: คุณต้องวิเคราะห์คำถามนี้และตอบกลับเป็นคำสั่ง SQL ภายใน block ```sql ... ``` เพื่อหาข้อมูลเท่านั้น (หรือ ```json_action ... ``` หากเป็นการส่งอีเมล) ห้ามตอบกลับเป็นข้อความสนทนาทั่วไป หรือพิมพ์แค่รับทราบเด็ดขาด";
+
+    $contents[] = ["role" => "user", "parts" => [["text" => $final_prompt_text]]];
 
     function callGemini($contents, $apiKey, $model, $maxRetries = 3) {
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . $apiKey;
@@ -469,6 +530,7 @@ try {
             ORDER BY created_at DESC 
             LIMIT 1
         ");
+        // สังเกตว่าระบบ cache ใช้ตัวแปร $user_question ที่เราตัดช่องว่างมาแล้ว จะค้นหา cache ได้แม่นยำขึ้น
         $cache_stmt->execute([$user_question, $cache_ttl_hours]);
         $cached_result = $cache_stmt->fetch(PDO::FETCH_ASSOC);
     } catch (Exception $e) {
@@ -701,6 +763,51 @@ try {
             }
         } else {
             $ans_text = "ขออภัย ระบบอนุญาตเฉพาะคำสั่ง SELECT เพื่อความปลอดภัยครับ (Blocked Dangerous Query)";
+        }
+    }
+    // --- CASE C: AI ตอบแบบทั่วไป (ไม่มี SQL) → Retry บังคับให้เขียน SQL ---
+    else {
+        $q_lower = mb_strtolower($user_question);
+        $is_data_query = (bool)preg_match('/(สรุป|ยอดขาย|ออเดอร์|สินค้า|กราฟ|วิเคราะห์|ข้อมูล|เท่าไหร่|กี่รายการ|รายการ|ขายดี|รอตรวจ|รอจัดส่ง|demand|trend|ตรวจสลิป|โปรโมชั่น|support)/iu', $q_lower);
+
+        if ($is_data_query) {
+            $force_prompt = "คำถามนี้ต้องตอบด้วย SQL เท่านั้น ห้ามตอบแบบทั่วไป\n\nเขียน SELECT query ใน block ```sql ... ``` สำหรับคำถาม:\n{$user_question}";
+            $retry_contents = [
+                ["role" => "user", "parts" => [["text" => $system_prompt . "\n\nคำถามล่าสุด: " . $user_question]]],
+                ["role" => "user", "parts" => [["text" => $force_prompt]]]
+            ];
+            $retry_step = callGemini($retry_contents, $api_key, $model);
+            $retry_text = $retry_step['candidates'][0]['content']['parts'][0]['text'] ?? '';
+            if (isset($retry_step['usageMetadata'])) {
+                $total_tokens += ($retry_step['usageMetadata']['promptTokenCount'] ?? 0) + ($retry_step['usageMetadata']['candidatesTokenCount'] ?? 0);
+            }
+
+            if (preg_match('/```sql\s*(.*?)\s*```/is', $retry_text, $retry_matches)) {
+                $sql = trim($retry_matches[1]);
+                if (stripos($sql, 'SELECT') !== false && stripos($sql, 'DELETE') === false && stripos($sql, 'UPDATE') === false && stripos($sql, 'INSERT') === false && stripos($sql, 'DROP') === false) {
+                    try {
+                        $stmt = $pdo_read->query($sql);
+                        $db_res = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                        array_walk_recursive($db_res, function(&$item) { if (is_null($item)) $item = "-"; });
+                        $db_json = json_encode(array_slice($db_res, 0, 50), JSON_UNESCAPED_UNICODE);
+                        $suggested_chart_type = (preg_match('/(line|แนวโน้ม|เส้น|trend)/i', $q_lower)) ? 'line' : ((preg_match('/(pie|วงกลม|สัดส่วน)/i', $q_lower)) ? 'pie' : 'bar');
+                        $is_lookup = (preg_match('/(ตรวจสอบ|ค้นหา|ดูข้อมูล|หาข้อมูล)/iu', $q_lower) && count($db_res) <= 5);
+                        $wants_chart = (bool)preg_match('/(กราฟ|chart|แผนภูมิ|วิเคราะห์|สรุป.*พร้อมกราฟ)/iu', $q_lower);
+                        $step2_prompt = "DB Result (" . count($db_res) . " rows): {$db_json}\n\nคำถาม: {$user_question}\n\nสรุปเป็นภาษาไทยสั้นๆ " . ($wants_chart && !$is_lookup ? "และสร้าง ```json_chart ... ``` (type: {$suggested_chart_type}) " : "") . "แนะนำคำถามต่อเนื่องใน ```json_suggestions [\"...\",\"...\"] ```";
+                        $step2_contents = [["role" => "user", "parts" => [["text" => $step2_prompt]]]];
+                        $step2_res = callGemini($step2_contents, $api_key, $model);
+                        $ans_text = $step2_res['candidates'][0]['content']['parts'][0]['text'] ?? "📊 พบข้อมูล " . count($db_res) . " รายการ";
+                        $total_tokens += ($step2_res['usageMetadata']['promptTokenCount'] ?? 0) + ($step2_res['usageMetadata']['candidatesTokenCount'] ?? 0);
+                        $debug_sql = $sql;
+                        if ($wants_chart && !$is_lookup && count($db_res) > 0) {
+                            $chart_config = autoGenerateChart($db_res, $suggested_chart_type, $user_question);
+                        }
+                        goto post_processing;
+                    } catch (Exception $e) {
+                        $ans_text = "⚠️ Retry SQL Error: " . $e->getMessage();
+                    }
+                }
+            }
         }
     }
 

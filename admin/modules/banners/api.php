@@ -3,13 +3,20 @@
 session_start();
 require_once '../../../config/database.php';
 require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 if (!isset($_SESSION['admin_logged_in'])) { 
     echo json_encode(['success' => false, 'message' => 'Unauthorized']); 
     exit(); 
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'banners_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $action = $_GET['action'] ?? '';
 $upload_dir = '../../../assets/uploads/banners/';
@@ -29,6 +36,12 @@ if ($action == 'fetch') {
             $where .= " AND (title LIKE :s OR subtitle LIKE :s2)";
             $params[':s'] = "%$search%";
             $params[':s2'] = "%$search%";
+        }
+        
+        $status = $_GET['status'] ?? '';
+        if (!empty($status)) {
+            $where .= " AND status = :status";
+            $params[':status'] = $status;
         }
 
         // Count
@@ -141,7 +154,65 @@ elseif ($action == 'save') {
     }
 }
 
-// --- 3. Delete Data ---
+// --- 3. Bulk Update Status ---
+elseif ($action == 'bulk_status') {
+    try {
+        $ids = json_decode($_POST['ids'] ?? '[]', true);
+        $status = $_POST['status'] ?? '';
+        
+        if (empty($ids) || !is_array($ids)) {
+            echo json_encode(['success' => false, 'message' => 'No items selected']);
+            exit;
+        }
+        
+        if (!in_array($status, ['active', 'hidden'])) {
+            echo json_encode(['success' => false, 'message' => 'Invalid status']);
+            exit;
+        }
+        
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $params = array_merge([$status], $ids);
+        
+        $stmt = $pdo->prepare("UPDATE banners SET status = ? WHERE id IN ($placeholders)");
+        $stmt->execute($params);
+        
+        echo json_encode(['success' => true, 'message' => 'Updated ' . count($ids) . ' items']);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+// --- 4. Bulk Delete ---
+elseif ($action == 'bulk_delete') {
+    try {
+        $ids = json_decode($_POST['ids'] ?? '[]', true);
+        
+        if (empty($ids) || !is_array($ids)) {
+            echo json_encode(['success' => false, 'message' => 'No items selected']);
+            exit;
+        }
+        
+        foreach ($ids as $id) {
+            $id = (int)$id;
+            
+            $stmt = $pdo->prepare("SELECT image_path FROM banners WHERE id = ?");
+            $stmt->execute([$id]);
+            $img = $stmt->fetchColumn();
+            
+            if ($img && file_exists('../../../' . $img)) {
+                @unlink('../../../' . $img);
+            }
+            
+            $pdo->prepare("DELETE FROM banners WHERE id = ?")->execute([$id]);
+        }
+        
+        echo json_encode(['success' => true, 'message' => 'Deleted ' . count($ids) . ' items']);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+// --- 5. Delete Data ---
 elseif ($action == 'delete') {
     try {
         $id = $_POST['id'];

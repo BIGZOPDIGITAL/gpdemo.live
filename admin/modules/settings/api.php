@@ -2,9 +2,9 @@
 // File: admin/modules/settings/api.php
 session_start();
 require_once '../../../config/database.php';
-// require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json; charset=utf-8');
+set_json_headers();
 
 // Check Auth: ใช้ session admin_id
 if (!isset($_SESSION['admin_id'])) {
@@ -12,6 +12,12 @@ if (!isset($_SESSION['admin_id'])) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
     exit();
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'settings_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $admin_id = $_SESSION['admin_id'];
 $action = $_GET['action'] ?? 'get_all';
@@ -73,9 +79,15 @@ try {
             ];
 
             foreach ($file_inputs as $input_name => $prefix) {
-                if (!empty($_FILES[$input_name]['name'])) {
-                    $ext = strtolower(pathinfo($_FILES[$input_name]['name'], PATHINFO_EXTENSION));
-                    $new_name = $prefix . time() . '.' . $ext;
+                if (!empty($_FILES[$input_name]['name']) && $_FILES[$input_name]['error'] === UPLOAD_ERR_OK) {
+                    // Validate uploaded image
+                    $validation = validate_image_upload($_FILES[$input_name]);
+                    if (!$validation['valid']) {
+                        error_log("Settings upload validation failed for $input_name: " . $validation['error']);
+                        continue; // Skip invalid files
+                    }
+                    
+                    $new_name = generate_safe_filename($prefix, $validation['ext']);
                     
                     if (move_uploaded_file($_FILES[$input_name]['tmp_name'], $upload_dir . $new_name)) {
                         $pdo->prepare("REPLACE INTO settings (setting_key, setting_value) VALUES (?, ?)")

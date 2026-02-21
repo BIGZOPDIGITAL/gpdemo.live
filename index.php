@@ -123,6 +123,18 @@ require_once 'includes/header.php';
     /* Prevent horizontal scroll on mobile */
     .swiper-container, .swiper-wrapper { overflow-x: visible !important; }
     
+    /* Hero Banner: ซ่อน slide ถัดไป ไม่ให้เห็นกรอบ/ขอบ */
+    #hero-slider .banner-slide {
+        will-change: opacity;
+    }
+    #hero-slider .banner-slide.opacity-0 {
+        visibility: hidden;
+        pointer-events: none;
+    }
+    #hero-slider .banner-slide.opacity-100 {
+        visibility: visible;
+    }
+
     /* Hero Banner Navigation Arrows */
     .hero-nav-btn {
         position: absolute;
@@ -386,9 +398,9 @@ require_once 'includes/header.php';
 <main class="w-full max-w-[1440px] mx-auto px-3 sm:px-4 md:px-8 pb-12 md:pb-20 font-sans overflow-x-hidden">
     
     <!-- Hero Banner -->
-    <section class="mt-4 md:mt-6 relative h-[280px] sm:h-[350px] md:h-[500px] w-full rounded-2xl md:rounded-[32px] overflow-hidden shadow-2xl bg-gray-900 group">
+    <section class="mt-4 md:mt-6 relative h-[280px] sm:h-[350px] md:h-[500px] w-full max-w-full rounded-2xl md:rounded-[32px] overflow-hidden shadow-2xl bg-gray-900 group">
         <?php if (!empty($banners)): ?>
-            <div id="hero-slider" class="relative w-full h-full">
+            <div id="hero-slider" class="relative w-full h-full overflow-hidden">
                 <?php foreach($banners as $index => $ban): 
                     $imgUrl = $ban['image_path'];
                     $isActive = ($index === 0) ? 'opacity-100 z-10' : 'opacity-0 z-0';
@@ -659,7 +671,6 @@ require_once 'includes/header.php';
             <h3 class="text-lg md:text-xl font-bold flex items-center gap-2">
                 <span class="w-1.5 h-6 bg-[#e60000] rounded-full"></span>
                 แนะนำสำหรับรถของคุณ
-                <span class="ml-1 px-2 py-0.5 bg-[#e60000] text-white text-[9px] font-bold rounded-full">AI</span>
             </h3>
             <div class="flex gap-2">
                 <button class="ai-prev w-8 h-8 md:w-9 md:h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all shadow-sm">
@@ -1101,6 +1112,8 @@ function addToCart(productId) {
     
     // AJAX add to cart
     const formData = new FormData();
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    formData.append('csrf_token', csrfToken);
     formData.append('product_id', productId);
     formData.append('quantity', 1);
     

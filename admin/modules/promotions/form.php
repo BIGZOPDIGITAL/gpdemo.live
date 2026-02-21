@@ -36,8 +36,10 @@ require_once '../../includes/header.php';
 <style>
     .input-modern { background:#f1f5f9; border:none; border-radius:9999px; padding:12px 20px; width:100%; transition:all .2s; font-weight:500; color:#334155; }
     .input-modern:focus { background:#fff; box-shadow:0 0 0 2px #e60000; outline:none; }
-    .form-card { background:white; border-radius:24px; box-shadow:0 4px 20px rgba(0,0,0,.04); padding:28px; margin-bottom:24px; }
-    label.field-label { font-size:.8rem; font-weight:700; color:#64748b; margin-bottom:6px; display:block; margin-left:10px; }
+    .form-card { background:white; border-radius:16px; padding:28px; margin-bottom:24px; }
+    label.field-label { font-size:.75rem; font-weight:700; color:#9ca3af; text-transform:uppercase; margin-bottom:6px; display:block; margin-left:10px; }
+    .form-card .material-symbols-outlined.text-\[\#e60000\] { color:#9ca3af !important; }
+    @keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 
     /* Gallery (เหมือน articles) */
     .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; margin-top:16px; }
@@ -76,7 +78,7 @@ require_once '../../includes/header.php';
 <div class="p-6 max-w-6xl mx-auto">
 
     <!-- Sticky Header -->
-    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white/80 backdrop-blur px-5 py-3 rounded-full shadow-xs border border-white">
+    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white/80 backdrop-blur px-5 py-3 rounded-full border border-gray-100">
         <div class="flex items-center gap-3">
             <a href="index.php" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:text-[#e60000] hover:bg-red-50 transition-colors">
                 <span class="material-symbols-outlined">arrow_back</span>
@@ -86,7 +88,7 @@ require_once '../../includes/header.php';
             </h1>
         </div>
         <button type="button" id="btnSave"
-                class="bg-[#e60000] hover:bg-red-700 text-white px-8 py-2.5 rounded-full font-bold   transition-all flex items-center gap-2 transform hover:-translate-y-0.5 text-sm">
+                class="bg-[#e60000] hover:bg-red-700 text-white px-8 py-2.5 rounded-full font-bold transition-all flex items-center gap-2 text-sm">
             <span class="material-symbols-outlined text-base">save</span> บันทึก
         </button>
     </div>
@@ -151,7 +153,7 @@ require_once '../../includes/header.php';
                 <div class="flex items-center gap-3 mt-4">
                     <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">หรือสร้างด้วย AI:</span>
                     <button type="button" onclick="openAIModal('openai')"
-                            class="px-4 py-2 bg-red-600 hover:from-[#cc0000] hover:to-rose-700 text-white rounded-full text-xs font-bold  transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
+                            class="px-4 py-2 bg-[#e60000] hover:bg-red-700 text-white rounded-full text-xs font-bold transition-all flex items-center gap-2">
                         <span class="material-symbols-outlined text-amber-300 text-sm">auto_awesome</span> OpenAI
                     </button>
                     <button type="button" onclick="openAIModal('pollinations')"
@@ -310,7 +312,7 @@ require_once '../../includes/header.php';
                     ยกเลิก
                 </button>
                 <button type="button" onclick="executeAIGeneration()"
-                        class="flex-1 py-3 bg-gradient-to-r from-[#e60000] to-rose-600 hover:from-[#cc0000] hover:to-rose-700 text-white rounded-full font-bold shadow-lg shadow-red-500/30 transition-all flex items-center justify-center gap-2">
+                        class="flex-1 py-3 bg-[#e60000] hover:bg-red-700 text-white rounded-full font-bold transition-all flex items-center justify-center gap-2">
                     <span class="material-symbols-outlined text-base">auto_awesome</span> สร้างรูป
                 </button>
             </div>
@@ -318,8 +320,32 @@ require_once '../../includes/header.php';
     </div>
 </div>
 
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="continueEditing()"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white rounded-2xl p-8 max-w-md w-full text-center" style="animation: fade-in 0.2s ease-out;">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-3xl text-emerald-600">check_circle</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">บันทึกสำเร็จ!</h3>
+            <p class="text-gray-500 mb-6">โปรโมชั่นถูกบันทึกเรียบร้อยแล้ว</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="continueEditing()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">edit</span>
+                    แก้ไขต่อ
+                </button>
+                <button onclick="goToList()" class="px-6 py-3 bg-[#e60000] hover:bg-red-700 text-white rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">list</span>
+                    ไปหน้ารายการ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Toast -->
-<div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-medium">
+<div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-gray-900 text-white px-5 py-3 rounded-2xl flex items-center gap-3 text-sm font-medium">
     <span class="material-symbols-outlined text-green-400" id="toastIcon">check_circle</span>
     <span id="toastText">บันทึกสำเร็จ</span>
 </div>
@@ -331,6 +357,7 @@ require_once '../../includes/header.php';
 let galleryItems = [];
 let newFiles     = [];
 let coverPath    = document.getElementById('cover_image_input').value;
+let savedPromoId = null;
 
 <?php if (!empty($images_data)): ?>
 const initImages = <?= json_encode($images_data) ?>;
@@ -471,8 +498,8 @@ function saveForm() {
         .then(r => r.json())
         .then(data => {
             if (data.success) {
-                showToast('บันทึกสำเร็จ!', 'check_circle', 'text-green-400');
-                setTimeout(() => { window.location.href = 'form.php?id=' + data.id; }, 900);
+                savedPromoId = data.id;
+                showSuccessPopup();
             } else {
                 showToast('Error: ' + data.message, 'error', 'text-red-400');
                 btn.disabled = false;
@@ -484,6 +511,23 @@ function saveForm() {
             btn.disabled = false;
             btn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> บันทึก';
         });
+}
+
+function showSuccessPopup() {
+    document.getElementById('successModal').classList.remove('hidden');
+}
+
+function continueEditing() {
+    document.getElementById('successModal').classList.add('hidden');
+    if (savedPromoId) {
+        window.location.href = 'form.php?id=' + savedPromoId;
+    } else {
+        location.reload();
+    }
+}
+
+function goToList() {
+    window.location.href = 'index.php';
 }
 
 // ================================================================

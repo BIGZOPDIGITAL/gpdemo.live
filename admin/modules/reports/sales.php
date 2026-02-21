@@ -12,28 +12,33 @@ if (!isset($_SESSION['admin_id'])) { header("Location: ../../login.php"); exit()
 <div class="flex justify-between items-center mb-6">
     <div>
         <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2">
-            <span class="material-symbols-outlined text-[#e60000]">trending_up</span> Sales Report
+            <span class="material-symbols-outlined text-gray-400">trending_up</span> Sales Report
         </h1>
         <p class="text-sm text-gray-400 mt-1">วิเคราะห์ยอดขายและรายได้</p>
     </div>
-    <button onclick="exportData()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 shadow-sm transition-all">
-        <span class="material-symbols-outlined text-lg">download</span> Export Excel
-    </button>
+    <div class="flex gap-2">
+        <button onclick="exportPDF()" class="bg-white hover:bg-gray-50 text-gray-700 px-4 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 transition-all border border-gray-200">
+            <span class="material-symbols-outlined text-lg">picture_as_pdf</span> PDF
+        </button>
+        <button onclick="exportData()" class="bg-gray-800 hover:bg-gray-900 text-white px-5 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 transition-all">
+            <span class="material-symbols-outlined text-lg">download</span> Excel
+        </button>
+    </div>
 </div>
 
 <!-- Tabs -->
 <div class="flex gap-2 mb-6 overflow-x-auto pb-1 no-scrollbar">
-    <?php $tabs=[['index.php','overview','bar_chart','ภาพรวม'],['sales.php','sales','trending_up','ยอดขาย'],['orders.php','orders','receipt_long','คำสั่งซื้อ'],['sellers.php','sellers','storefront','ร้านค้า'],['finance.php','finance','payments','การเงิน'],['geo.php','geo','location_on','พื้นที่จัดส่ง']]; ?>
+    <?php $tabs=[['index.php','overview','bar_chart','ภาพรวม'],['sales.php','sales','trending_up','ยอดขาย'],['orders.php','orders','receipt_long','คำสั่งซื้อ'],['sellers.php','sellers','storefront','ร้านค้า'],['finance.php','finance','payments','การเงิน'],['geo.php','geo','location_on','พื้นที่จัดส่ง'],['products.php','products','inventory_2','สินค้า'],['customers.php','customers','group','ลูกค้า']]; ?>
     <?php foreach($tabs as [$f,$k,$ic,$lb]): $active=($k==='sales'); ?>
     <a href="<?php echo $f; ?>"
-       class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm shrink-0 transition-all <?php echo $active?'bg-[#e60000] text-white shadow-md shadow-red-500/20':'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'; ?>">
+       class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm shrink-0 transition-all <?php echo $active?'bg-[#e60000] text-white':'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'; ?>">
         <span class="material-symbols-outlined text-lg"><?php echo $ic; ?></span> <?php echo $lb; ?>
     </a>
     <?php endforeach; ?>
 </div>
 
 <!-- Date Filter -->
-<div class="bg-white rounded-[24px] shadow-sm border border-gray-100/80 p-5 mb-6">
+<div class="bg-white rounded-2xl p-5 mb-6">
     <div class="flex flex-wrap items-center gap-3">
         <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">ช่วงเวลา</span>
         <div class="flex gap-2 flex-wrap">
@@ -53,24 +58,24 @@ if (!isset($_SESSION['admin_id'])) { header("Location: ../../login.php"); exit()
 <!-- Compare KPI -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" id="compareCards">
     <?php for($i=0;$i<3;$i++): ?>
-    <div class="bg-white rounded-[24px] border border-gray-100/80 p-5 animate-pulse"><div class="h-4 bg-gray-100 rounded w-24 mb-3"></div><div class="h-8 bg-gray-100 rounded w-36"></div></div>
+    <div class="bg-white rounded-2xl p-5 animate-pulse"><div class="h-4 bg-gray-100 rounded w-24 mb-3"></div><div class="h-8 bg-gray-100 rounded w-36"></div></div>
     <?php endfor; ?>
 </div>
 
 <!-- Revenue Chart -->
-<div class="bg-white rounded-[24px] shadow-sm border border-gray-100/80 p-6 mb-6">
+<div class="bg-white rounded-2xl p-6 mb-6">
     <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="material-symbols-outlined text-gray-400">show_chart</span> Revenue Trend</h3>
     <div class="h-64"><canvas id="salesChart"></canvas></div>
 </div>
 
 <!-- Category Breakdown + Table -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="bg-white rounded-[24px] shadow-sm border border-gray-100/80 p-6">
+    <div class="bg-white rounded-2xl p-6">
         <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><span class="material-symbols-outlined text-gray-400">category</span> ยอดขายตามหมวด</h3>
         <div class="h-48"><canvas id="catChart"></canvas></div>
         <div id="catLegend" class="mt-4 space-y-2"></div>
     </div>
-    <div class="lg:col-span-2 bg-white rounded-[24px] shadow-sm border border-gray-100/80 overflow-hidden">
+    <div class="lg:col-span-2 bg-white rounded-2xl overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-50"><h3 class="font-bold text-gray-800 flex items-center gap-2"><span class="material-symbols-outlined text-gray-400">table_chart</span> ข้อมูลรายช่วงเวลา</h3></div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -114,17 +119,17 @@ function loadData(){
                 const s=d.summary, c=d.chart, cat=d.categories;
 
         document.getElementById('compareCards').innerHTML=`
-            <div class="bg-white p-5 rounded-[24px] border border-gray-100/80 shadow-sm">
+            <div class="bg-white p-5 rounded-2xl">
                 <p class="text-xs text-gray-400 font-bold uppercase mb-2">รายได้ช่วงนี้</p>
                 <p class="text-2xl font-black text-gray-800">${fmt(s.current.rev)}</p>
                 <div class="flex items-center gap-2 mt-2">${vs(s.revenue_pct)}<span class="text-xs text-gray-400">vs ช่วงก่อน (${fmt(s.prev.rev)})</span></div>
             </div>
-            <div class="bg-white p-5 rounded-[24px] border border-gray-100/80 shadow-sm">
+            <div class="bg-white p-5 rounded-2xl">
                 <p class="text-xs text-gray-400 font-bold uppercase mb-2">จำนวน Orders</p>
                 <p class="text-2xl font-black text-gray-800">${parseInt(s.current.orders).toLocaleString()}</p>
                 <div class="flex items-center gap-2 mt-2">${vs(s.orders_pct)}<span class="text-xs text-gray-400">vs ช่วงก่อน (${parseInt(s.prev.orders).toLocaleString()} orders)</span></div>
             </div>
-            <div class="bg-white p-5 rounded-[24px] border border-gray-100/80 shadow-sm">
+            <div class="bg-white p-5 rounded-2xl">
                 <p class="text-xs text-gray-400 font-bold uppercase mb-2">Avg Order Value</p>
                 <p class="text-2xl font-black text-gray-800">${s.current.orders>0?fmt(s.current.rev/s.current.orders):'฿0'}</p>
                 <p class="text-xs text-gray-400 mt-2">มูลค่าเฉลี่ยต่อออเดอร์</p>
@@ -156,6 +161,7 @@ function loadData(){
     });
 }
 function exportData(){let u=`api.php?action=export&type=sales&preset=${preset}`;if(dFrom&&dTo)u+=`&date_from=${dFrom}&date_to=${dTo}`;window.location=u;}
+function exportPDF(){let u=`export-pdf.php?type=sales&preset=${preset}`;if(dFrom&&dTo)u+=`&date_from=${dFrom}&date_to=${dTo}`;window.open(u,'_blank');}
 setPreset('month');
 </script>
 <?php require_once '../../includes/footer.php'; ?>

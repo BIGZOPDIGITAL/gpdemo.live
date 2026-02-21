@@ -3,14 +3,21 @@
 session_start();
 require_once '../../../config/database.php';
 require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 // Check Auth
 if (!isset($_SESSION['admin_logged_in'])) { 
     echo json_encode(['success' => false, 'message' => 'Unauthorized']); 
     exit(); 
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'users_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $action = $_GET['action'] ?? '';
 
@@ -65,8 +72,14 @@ if ($action == 'fetch') {
         $total_items = $stmt->fetchColumn();
         $total_pages = ceil($total_items / $limit);
 
-        // Fetch Data
-        $sql = "SELECT * FROM users $where ORDER BY created_at DESC LIMIT :limit OFFSET :offset";
+        // Fetch Data - explicitly list columns (exclude sensitive data like password hash)
+        $sql = "SELECT id, name, email, phone, role, shop_name, shop_cover_image, shop_gallery,
+                       profile_image, social_links, commission_rate, 
+                       bank_name, bank_account_number, bank_account_name,
+                       id_card_image, book_bank_image,
+                       addr_house_no, addr_subdistrict, addr_district, addr_province, addr_zipcode,
+                       oauth_provider, google_id, line_oauth_id, is_verified, created_at, updated_at
+                FROM users $where ORDER BY created_at DESC LIMIT :limit OFFSET :offset";
         $stmt = $pdo->prepare($sql);
         
         foreach ($params as $key => $val) {
@@ -96,7 +109,9 @@ if ($action == 'fetch') {
             // OAuth Status (NEW)
             $u['has_google'] = !empty($u['google_id']);
             $u['has_line'] = !empty($u['line_oauth_id']);
-            $u['has_password'] = !empty($u['password']);
+            
+            // Remove sensitive OAuth IDs from response
+            unset($u['google_id'], $u['line_oauth_id']);
             
             // OAuth Display Name (NEW)
             switch ($u['oauth_provider']) {
@@ -204,10 +219,12 @@ elseif ($action == 'save') {
         }
         
         if (!empty($_FILES['shop_cover_image']['name'])) {
-            $ext = pathinfo($_FILES['shop_cover_image']['name'], PATHINFO_EXTENSION);
-            $filename = 'cover_' . time() . '_' . uniqid() . '.' . $ext;
-            if (move_uploaded_file($_FILES['shop_cover_image']['tmp_name'], $upload_dir . $filename)) {
-                $shop_cover_image = 'uploads/users/' . $filename;
+            $validation = validate_image_upload($_FILES['shop_cover_image']);
+            if ($validation['valid']) {
+                $filename = generate_safe_filename($_FILES['shop_cover_image']['name'], 'cover');
+                if (move_uploaded_file($_FILES['shop_cover_image']['tmp_name'], $upload_dir . $filename)) {
+                    $shop_cover_image = 'uploads/users/' . $filename;
+                }
             }
         }
 
@@ -218,62 +235,58 @@ elseif ($action == 'save') {
         }
         
         if (!empty($_FILES['profile_image']['name'])) {
-            $ext = pathinfo($_FILES['profile_image']['name'], PATHINFO_EXTENSION);
-            $filename = 'profile_' . time() . '_' . uniqid() . '.' . $ext;
-            if (move_uploaded_file($_FILES['profile_image']['tmp_name'], $upload_dir . $filename)) {
-                $profile_image = 'uploads/users/' . $filename;
+            $validation = validate_image_upload($_FILES['profile_image']);
+            if ($validation['valid']) {
+                $filename = generate_safe_filename($_FILES['profile_image']['name'], 'profile');
+                if (move_uploaded_file($_FILES['profile_image']['tmp_name'], $upload_dir . $filename)) {
+                    $profile_image = 'uploads/users/' . $filename;
+                }
             }
         }
 
-        // ID Card Images (Multi-upload)
+        // ID Card Images (Multi-upload) - use secure validation
         $id_card_images = [];
         if (!empty($_POST['existing_id_card'])) {
-            $id_card_images = json_decode($_POST['existing_id_card'], true);
+            $id_card_images = json_decode($_POST['existing_id_card'], true) ?: [];
         }
         if (!empty($_FILES['new_id_card']['name'][0])) {
-            foreach ($_FILES['new_id_card']['tmp_name'] as $key => $tmp) {
-                if (!empty($tmp)) {
-                    $ext = pathinfo($_FILES['new_id_card']['name'][$key], PATHINFO_EXTENSION);
-                    $filename = 'id_' . time() . '_' . uniqid() . '.' . $ext;
-                    if (move_uploaded_file($tmp, $upload_dir . $filename)) {
-                        $id_card_images[] = 'uploads/users/' . $filename;
-                    }
+            $validated_files = validate_image_upload_multi($_FILES['new_id_card']);
+            foreach ($validated_files as $file) {
+                $filename = generate_safe_filename($file['name'], 'id');
+                if (move_uploaded_file($file['tmp_name'], $upload_dir . $filename)) {
+                    $id_card_images[] = 'uploads/users/' . $filename;
                 }
             }
         }
         $id_card_json = json_encode($id_card_images);
 
-        // Book Bank Images (Multi-upload)
+        // Book Bank Images (Multi-upload) - use secure validation
         $book_bank_images = [];
         if (!empty($_POST['existing_book_bank'])) {
-            $book_bank_images = json_decode($_POST['existing_book_bank'], true);
+            $book_bank_images = json_decode($_POST['existing_book_bank'], true) ?: [];
         }
         if (!empty($_FILES['new_book_bank']['name'][0])) {
-            foreach ($_FILES['new_book_bank']['tmp_name'] as $key => $tmp) {
-                if (!empty($tmp)) {
-                    $ext = pathinfo($_FILES['new_book_bank']['name'][$key], PATHINFO_EXTENSION);
-                    $filename = 'book_' . time() . '_' . uniqid() . '.' . $ext;
-                    if (move_uploaded_file($tmp, $upload_dir . $filename)) {
-                        $book_bank_images[] = 'uploads/users/' . $filename;
-                    }
+            $validated_files = validate_image_upload_multi($_FILES['new_book_bank']);
+            foreach ($validated_files as $file) {
+                $filename = generate_safe_filename($file['name'], 'book');
+                if (move_uploaded_file($file['tmp_name'], $upload_dir . $filename)) {
+                    $book_bank_images[] = 'uploads/users/' . $filename;
                 }
             }
         }
         $book_bank_json = json_encode($book_bank_images);
 
-        // Shop Gallery (Multi-upload)
+        // Shop Gallery (Multi-upload) - use secure validation
         $shop_gallery = [];
         if (!empty($_POST['existing_shop_gallery'])) {
-            $shop_gallery = json_decode($_POST['existing_shop_gallery'], true);
+            $shop_gallery = json_decode($_POST['existing_shop_gallery'], true) ?: [];
         }
         if (!empty($_FILES['new_shop_gallery']['name'][0])) {
-            foreach ($_FILES['new_shop_gallery']['tmp_name'] as $key => $tmp) {
-                if (!empty($tmp)) {
-                    $ext = pathinfo($_FILES['new_shop_gallery']['name'][$key], PATHINFO_EXTENSION);
-                    $filename = 'gallery_' . time() . '_' . uniqid() . '.' . $ext;
-                    if (move_uploaded_file($tmp, $upload_dir . $filename)) {
-                        $shop_gallery[] = 'uploads/users/' . $filename;
-                    }
+            $validated_files = validate_image_upload_multi($_FILES['new_shop_gallery']);
+            foreach ($validated_files as $file) {
+                $filename = generate_safe_filename($file['name'], 'gallery');
+                if (move_uploaded_file($file['tmp_name'], $upload_dir . $filename)) {
+                    $shop_gallery[] = 'uploads/users/' . $filename;
                 }
             }
         }
@@ -366,6 +379,109 @@ elseif ($action == 'delete') {
         $stmt->execute([$id]);
 
         echo json_encode(['success' => true]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+// --- Bulk Verify ---
+elseif ($action == 'bulk_verify') {
+    try {
+        $ids = json_decode($_POST['ids'] ?? '[]', true);
+        $status = intval($_POST['status'] ?? 0);
+        
+        if (empty($ids)) throw new Exception('No users selected');
+        
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("UPDATE users SET is_verified = ? WHERE id IN ($placeholders)");
+        $stmt->execute(array_merge([$status], $ids));
+        
+        echo json_encode(['success' => true, 'count' => count($ids)]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+// --- Bulk Delete ---
+elseif ($action == 'bulk_delete') {
+    try {
+        $ids = json_decode($_POST['ids'] ?? '[]', true);
+        
+        if (empty($ids)) throw new Exception('No users selected');
+        
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("DELETE FROM users WHERE id IN ($placeholders)");
+        $stmt->execute($ids);
+        
+        echo json_encode(['success' => true, 'count' => count($ids)]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+// --- Export CSV ---
+elseif ($action == 'export_csv') {
+    try {
+        $where = "WHERE 1=1";
+        $params = [];
+        
+        if (!empty($_GET['search'])) {
+            $where .= " AND (name LIKE :s_name OR email LIKE :s_email OR phone LIKE :s_phone OR shop_name LIKE :s_shop)";
+            $params[':s_name'] = "%{$_GET['search']}%";
+            $params[':s_email'] = "%{$_GET['search']}%";
+            $params[':s_phone'] = "%{$_GET['search']}%";
+            $params[':s_shop'] = "%{$_GET['search']}%";
+        }
+        if (!empty($_GET['role'])) {
+            $where .= " AND role = :role";
+            $params[':role'] = $_GET['role'];
+        }
+        if (!empty($_GET['oauth'])) {
+            $where .= " AND oauth_provider = :oauth";
+            $params[':oauth'] = $_GET['oauth'];
+        }
+        if ($_GET['status'] !== '') {
+            $where .= " AND is_verified = :status";
+            $params[':status'] = $_GET['status'];
+        }
+        
+        $sql = "SELECT id, name, email, phone, role, shop_name, oauth_provider, is_verified, 
+                       bank_name, bank_account_number, bank_account_name, 
+                       addr_province, created_at 
+                FROM users $where ORDER BY created_at DESC";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="users_' . date('Ymd_His') . '.csv"');
+        
+        $output = fopen('php://output', 'w');
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF)); // UTF-8 BOM
+        
+        fputcsv($output, ['ID', 'ชื่อ', 'อีเมล', 'เบอร์โทร', 'บทบาท', 'ชื่อร้าน', 'วิธีสมัคร', 'Verified', 'ธนาคาร', 'เลขบัญชี', 'ชื่อบัญชี', 'จังหวัด', 'วันที่สมัคร']);
+        
+        foreach ($users as $u) {
+            fputcsv($output, [
+                $u['id'],
+                $u['name'],
+                $u['email'],
+                $u['phone'],
+                $u['role'] === 'seller' ? 'ผู้ขาย' : 'ผู้ซื้อ',
+                $u['shop_name'],
+                $u['oauth_provider'],
+                $u['is_verified'] ? 'Yes' : 'No',
+                $u['bank_name'],
+                $u['bank_account_number'],
+                $u['bank_account_name'],
+                $u['addr_province'],
+                $u['created_at']
+            ]);
+        }
+        
+        fclose($output);
+        exit();
+        
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }

@@ -7,6 +7,7 @@
  */
 session_start();
 require_once '../config/database.php';
+require_once '../includes/functions.php';
 
 header('Content-Type: application/json');
 
@@ -27,6 +28,11 @@ $user_id    = (int)$_SESSION['user_id'];
 $session_id = session_id();
 $product_id = (int)($_POST['product_id'] ?? 0);
 $message    = trim($_POST['message'] ?? '');
+
+if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+    echo json_encode(['success' => false, 'message' => 'เซสชันหมดอายุ กรุณารีเฟรชหน้า']);
+    exit();
+}
 
 if (!$product_id || empty($message)) {
     echo json_encode(['success' => false, 'message' => 'Missing required fields']);

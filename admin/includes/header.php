@@ -5,8 +5,10 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-
-require_once '../../includes/functions.php';
+// Include database first (needed for functions)
+require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/security.php';
 
 
 
@@ -27,7 +29,9 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo isset($page_title) ? $page_title . ' | GP.Admin' : 'GP.Parts Admin'; ?></title>
+    <title><?php echo isset($page_title) ? htmlspecialchars($page_title, ENT_QUOTES, 'UTF-8') . ' | GP.Admin' : 'GP.Parts Admin'; ?></title>
+    
+    <?php echo csrf_meta(); ?>
     
     <script src="https://cdn.tailwindcss.com"></script>
     
@@ -38,6 +42,88 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 	<script src="https://kit.fontawesome.com/867b201773.js" crossorigin="anonymous"></script>
+    
+    <script>
+        // ========================================
+        // CSRF Token Helper - อ่าน fresh ทุกครั้ง
+        // ========================================
+        function getCSRFToken() {
+            return document.querySelector('meta[name="csrf-token"]')?.content || '';
+        }
+        
+        // For backward compatibility
+        Object.defineProperty(window, 'CSRF_TOKEN', {
+            get: function() { return getCSRFToken(); }
+        });
+        
+        // ========================================
+        // GLOBAL FETCH INTERCEPTOR
+        // Auto-add CSRF token to ALL fetch requests
+        // ========================================
+        (function() {
+            const originalFetch = window.fetch;
+            
+            window.fetch = function(url, options = {}) {
+                const token = getCSRFToken();
+                
+                options = options || {};
+                options.headers = options.headers || {};
+                
+                // Convert Headers object to plain object if needed
+                if (options.headers instanceof Headers) {
+                    const plainHeaders = {};
+                    options.headers.forEach((value, key) => {
+                        plainHeaders[key] = value;
+                    });
+                    options.headers = plainHeaders;
+                }
+                
+                // Add CSRF token to header for non-GET requests
+                const method = (options.method || 'GET').toUpperCase();
+                if (method !== 'GET' && token) {
+                    options.headers['X-CSRF-TOKEN'] = token;
+                }
+                
+                // If body is FormData, also append csrf_token to it
+                if (options.body instanceof FormData && token) {
+                    if (!options.body.has('csrf_token')) {
+                        options.body.append('csrf_token', token);
+                    }
+                }
+                
+                // If body is URL-encoded string (ไม่ใช่ JSON), append csrf_token
+                if (typeof options.body === 'string' && token && method !== 'GET') {
+                    const isJson = /^\s*[{\[]/.test(options.body);
+                    if (!isJson && !options.body.includes('csrf_token=')) {
+                        options.body += (options.body ? '&' : '') + 'csrf_token=' + encodeURIComponent(token);
+                    }
+                }
+                
+                return originalFetch.call(this, url, options);
+            };
+        })();
+        
+        // Helper function สำหรับ fetch with CSRF (backward compatible)
+        window.secureFetch = async function(url, options = {}) {
+            const token = getCSRFToken();
+            const defaultHeaders = {
+                'X-CSRF-TOKEN': token
+            };
+            
+            if (options.body && !(options.body instanceof FormData)) {
+                defaultHeaders['Content-Type'] = 'application/json';
+            }
+            
+            options.headers = { ...defaultHeaders, ...options.headers };
+            return fetch(url, options);
+        };
+        
+        // Auto-add CSRF to FormData
+        window.appendCSRF = function(formData) {
+            formData.append('csrf_token', getCSRFToken());
+            return formData;
+        };
+    </script>
     
     <script>
         tailwind.config = {
@@ -122,17 +208,23 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
     }
     ?>
 
-    <div class="flex-1 ml-64 transition-all duration-300 flex flex-col">
+    <div id="main-content" class="flex-1 ml-64 transition-all duration-300 flex flex-col">
         
         <header class="h-16 sticky top-0 z-40 px-6 flex items-center justify-between
                        bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-soft transition-all gap-4">
+            
+            <div class="flex items-center gap-4 min-w-max">
+                <button onclick="toggleSidebar()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 flex items-center justify-center transition-all" title="หุบ/ขยาย Sidebar">
+                    <span class="material-symbols-outlined toggle-icon transition-transform duration-300" style="font-size:20px">menu</span>
+                </button>
+            </div>
             
             <div class="hidden md:flex items-center gap-4 min-w-max">
                 <h2 class="text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
                     <?php if(isset($page_title)): ?>
                         <span class="text-gray-300 font-light">/</span> 
                         <span class="bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
-                            <?php echo $page_title; ?>
+                            <?php echo htmlspecialchars($page_title, ENT_QUOTES, 'UTF-8'); ?>
                         </span>
                     <?php else: ?>
                         Dashboard
@@ -150,7 +242,7 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
                            class="block w-full pl-10 pr-12 py-2 bg-gray-50 border border-gray-200 rounded-full 
                                   text-sm placeholder-gray-400 text-gray-700
                                   focus:outline-none focus:bg-white focus:border-red-200 focus:ring-4 focus:ring-red-50/50 
-                                  transition-all shadow-inner group-focus-within:shadow-lg" 
+                                  transition-all" 
                            placeholder="พิมพ์เพื่อค้นหาเมนู หรือถาม AI... (เช่น 'ดูสลิป', 'เพิ่มสินค้า')"
                            autocomplete="off">
                     
@@ -170,8 +262,8 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
                 <div class="relative group hidden sm:block">
                     <a href="<?php echo SITE_URL; ?>" 
                        class="w-10 h-10 flex items-center justify-center rounded-full 
-                              bg-white text-gray-500 border border-gray-100 shadow-sm
-                              hover:bg-red-50 hover:text-primary hover:border-red-100 hover:shadow-glow
+                              bg-white text-gray-500 border border-gray-100
+                              hover:bg-red-50 hover:text-primary hover:border-red-100
                               transition-all duration-300 transform hover:scale-105">
                         <i class="fa-thin fa-desktop text-lg  text-gray-400 group-hover:text-primary transition-colors"></i>
                     </a>
@@ -181,8 +273,8 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
                 <div class="relative group hidden sm:block">
                     <a href="<?php echo $ai_page_url; ?>" 
                        class="w-10 h-10 flex items-center justify-center rounded-full 
-                              bg-white text-gray-500 border border-gray-100 shadow-sm
-                              hover:bg-red-50 hover:text-primary hover:border-red-100 hover:shadow-glow
+                              bg-white text-gray-500 border border-gray-100
+                              hover:bg-red-50 hover:text-primary hover:border-red-100
                               transition-all duration-300 transform hover:scale-105">
                         <i class="fas fa-robot text-lg animate-robot text-red-600 group-hover:text-primary transition-colors"></i>
                         <span class="absolute top-0 right-0 -mt-0.5 -mr-0.5 flex h-3 w-3">
@@ -200,7 +292,7 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
                 <div class="flex items-center gap-3 pl-1 cursor-pointer group">
                     <div class="text-right hidden lg:block">
                         <div class="text-sm font-bold text-gray-700 leading-none group-hover:text-primary transition-colors">
-                            <?php echo $_SESSION['admin_name'] ?? 'Administrator'; ?>
+                            <?php echo htmlspecialchars($_SESSION['admin_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8'); ?>
                         </div>
                         <div class="text-[10px] font-medium text-gray-400 uppercase tracking-wide mt-1">
                             Super Admin
@@ -209,7 +301,7 @@ $ai_page_url = $is_in_module ? '../../modules/ai/index.php' : 'modules/ai/index.
                     
                     <div class="relative">
                         <div class="w-10 h-10 rounded-full p-0.5 border-2 border-gray-100 group-hover:border-red-200 transition-colors overflow-hidden bg-white">
-                            <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($_SESSION['admin_name'] ?? 'Admin'); ?>&background=e60000&color=fff&font-size=0.4" 
+                            <img src="https://ui-avatars.com/api/?name=<?php echo urlencode(htmlspecialchars($_SESSION['admin_name'] ?? 'Admin', ENT_QUOTES, 'UTF-8')); ?>&background=e60000&color=fff&font-size=0.4" 
                                  class="w-full h-full object-cover rounded-full" 
                                  alt="Profile">
                         </div>

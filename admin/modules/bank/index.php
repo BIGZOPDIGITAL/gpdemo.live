@@ -19,12 +19,12 @@ $banks = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <h1 class="text-2xl font-black text-gray-800 tracking-tight">บัญชีรับเงิน (Bank Accounts)</h1>
             <p class="text-sm text-gray-500 font-medium mt-1">จัดการบัญชีธนาคารสำหรับรับชำระเงิน</p>
         </div>
-        <a href="form.php" class="bg-[#e60000] hover:bg-[#cc0000] text-white px-6 py-3 rounded-full font-bold shadow-lg shadow-red-500/30 transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
+        <a href="form.php" class="bg-[#e60000] hover:bg-red-700 text-white px-6 py-3 rounded-full font-bold transition-all flex items-center gap-2">
             <span class="material-symbols-outlined">add</span> เพิ่มบัญชีใหม่
         </a>
     </div>
 
-    <div class="bg-white p-8 rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] border-none mb-8">
+    <div class="bg-white p-8 rounded-2xl mb-8">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="md:col-span-1">
                 <label class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 block ml-4">ค้นหา</label>
@@ -50,7 +50,7 @@ $banks = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </div>
     </div>
 
-    <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] border-none overflow-hidden flex flex-col min-h-[400px]">
+    <div class="bg-white rounded-2xl overflow-hidden flex flex-col min-h-[400px]">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50/50 border-b border-gray-100">
@@ -72,7 +72,7 @@ $banks = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     <?php endif; ?>
 
                     <?php foreach($banks as $b): 
-                        $statusClass = $b['is_active'] ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-400';
+                        $statusClass = $b['is_active'] ? 'bg-gray-100 text-gray-600' : 'bg-gray-100 text-gray-400';
                         $statusText = $b['is_active'] ? 'Active' : 'Inactive';
                     ?>
                     <tr class="hover:bg-gray-50/80 transition-colors group bank-row" data-name="<?php echo $b['bank_name'].' '.$b['account_name'].' '.$b['account_number']; ?>" data-status="<?php echo $b['is_active'] ? 'active' : 'inactive'; ?>">
@@ -102,7 +102,7 @@ $banks = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <td class="p-5 text-center">
                             <?php if($b['qr_code']): ?>
                                 <button onclick="showQR('<?php echo $b['qr_code']; ?>', '<?php echo htmlspecialchars($b['bank_name']); ?>')" 
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-green-100 text-green-700 hover:bg-green-200 transition-all text-xs font-bold">
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all text-xs font-bold">
                                     <span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
                                     ดู QR
                                 </button>
@@ -117,10 +117,10 @@ $banks = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </td>
                         <td class="p-5 text-right pr-8">
                             <div class="flex items-center justify-end gap-2  group-hover:opacity-100 transition-opacity">
-                                <a href="form.php?id=<?php echo $b['id']; ?>" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all shadow-sm">
+                                <a href="form.php?id=<?php echo $b['id']; ?>" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all">
                                     <span class="material-symbols-outlined text-[18px]">edit</span>
                                 </a>
-                                <button onclick="deleteBank(<?php echo $b['id']; ?>)" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-red-500 hover:text-white transition-all shadow-sm">
+                                <button onclick="deleteBank(<?php echo $b['id']; ?>)" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-red-500 hover:text-white transition-all">
                                     <span class="material-symbols-outlined text-[18px]">delete</span>
                                 </button>
                             </div>

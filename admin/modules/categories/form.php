@@ -480,8 +480,8 @@ function saveData(e) {
     .then(res => res.json())
     .then(data => {
         if(data.success) {
-            alert('บันทึกสำเร็จ');
-            window.location.href = 'index.php';
+            window.savedItemId = data.id;
+            document.getElementById('saveSuccessModal').classList.remove('hidden');
         } else {
             alert('Error: ' + data.message);
         }
@@ -492,6 +492,36 @@ function saveData(e) {
 document.addEventListener('DOMContentLoaded', () => {
     updateLevelPreview();
 });
+
+function continueEditing() {
+    document.getElementById('saveSuccessModal').classList.add('hidden');
+    if (window.savedItemId && !<?= (int)($id ?? 0) ?>) {
+        window.location.href = 'form.php?id=' + window.savedItemId;
+    }
+}
+
+function goToList() {
+    window.location.href = 'index.php';
+}
 </script>
+
+<!-- Save Success Modal -->
+<div id="saveSuccessModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-sm p-8">
+        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span class="material-symbols-outlined text-green-600 text-3xl">check_circle</span>
+        </div>
+        <h3 class="text-lg font-black text-gray-900 text-center mb-2">บันทึกสำเร็จ!</h3>
+        <p class="text-sm text-gray-500 text-center mb-6">ต้องการทำอะไรต่อ?</p>
+        <div class="flex gap-3">
+            <button onclick="continueEditing()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">edit</span> แก้ไขต่อ
+            </button>
+            <button onclick="goToList()" class="flex-1 bg-[#e60000] hover:bg-red-700 text-white py-3 rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">list</span> ไปหน้าแรก
+            </button>
+        </div>
+    </div>
+</div>
 
 <?php require_once '../../includes/footer.php'; ?>

@@ -119,6 +119,9 @@ if (is_logged_in() && isset($pdo)) {
     <title><?php echo isset($page_title) ? $page_title : $site_name . ' | ' . $site_description; ?></title>
     <meta name="description" content="<?php echo htmlspecialchars($site_description); ?>">
     <meta name="keywords" content="<?php echo htmlspecialchars($site_keywords); ?>">
+    <?php if (function_exists('generate_csrf_token')): ?>
+    <meta name="csrf-token" content="<?php echo htmlspecialchars(generate_csrf_token()); ?>">
+    <?php endif; ?>
     
     <?php if (!empty($site_favicon)): ?>
     <link rel="icon" type="image/x-icon" href="<?php echo $settings_upload_path . htmlspecialchars($site_favicon); ?>">

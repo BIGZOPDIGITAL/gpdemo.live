@@ -18,29 +18,31 @@ if ($id) {
 ?>
 
 <style>
-    /* Modern Inputs (Copied from Products Module) */
     .input-modern {
-        background-color: #f1f5f9; border: none; border-radius: 9999px; padding: 12px 20px;
-        width: 100%; transition: all 0.2s ease; font-weight: 500; color: #334155;
+        background-color: #f3f4f6; border: none; border-radius: 9999px; padding: 12px 20px;
+        width: 100%; transition: all 0.2s ease; font-weight: 500; color: #374151;
     }
     .input-modern:focus { background-color: #ffffff; box-shadow: 0 0 0 2px #e60000; outline: none; }
     
-    .form-card { background: white; border-radius: 24px; box-shadow: 0 10px 30px -10px rgba(0,0,0,0.05); padding: 24px; margin-bottom: 24px; }
-    .form-section-title { font-size: 1.1rem; font-weight: 800; color: #1e293b; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .form-card { background: white; border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+    .form-section-title { font-size: 1.1rem; font-weight: 800; color: #1f2937; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .form-section-title .material-symbols-outlined { color: #9ca3af; }
 
-    label { font-size: 0.85rem; font-weight: 700; color: #64748b; margin-bottom: 6px; display: block; margin-left: 10px; }
+    label { font-size: 0.75rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; margin-bottom: 6px; display: block; margin-left: 10px; }
+    
+    @keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 </style>
 
 <div class="p-6 max-w-7xl mx-auto">
     
-    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white/80 backdrop-blur p-4 rounded-full shadow-sm border border-gray-100">
+    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white/80 backdrop-blur p-4 rounded-full border border-gray-100">
         <div class="flex items-center gap-3">
-            <a href="index.php" class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-gray-500 hover:text-[#e60000] shadow-sm transition-colors">
+            <a href="index.php" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:text-[#e60000] transition-colors">
                 <span class="material-symbols-outlined">arrow_back</span>
             </a>
             <h1 class="text-xl font-black text-gray-800"><?php echo $id ? 'แก้ไขบัญชีธนาคาร' : 'เพิ่มบัญชีใหม่'; ?></h1>
         </div>
-        <button type="button" onclick="saveBank()" id="btnSave" class="bg-[#e60000] hover:bg-[#cc0000] text-white px-8 py-2.5 rounded-full font-bold shadow-lg shadow-red-500/30 transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
+        <button type="button" onclick="saveBank()" id="btnSave" class="bg-[#e60000] hover:bg-red-700 text-white px-8 py-2.5 rounded-full font-bold transition-all flex items-center gap-2">
             <span class="material-symbols-outlined">save</span> บันทึก
         </button>
     </div>
@@ -52,7 +54,7 @@ if ($id) {
         <div class="lg:col-span-2 space-y-6">
             
             <div class="form-card">
-                <div class="form-section-title"><span class="material-symbols-outlined text-[#e60000]">account_balance</span> ข้อมูลบัญชี</div>
+                <div class="form-section-title"><span class="material-symbols-outlined">account_balance</span> ข้อมูลบัญชี</div>
                 <div class="space-y-4">
                     <div>
                         <label>ชื่อธนาคาร <span class="text-red-500">*</span></label>
@@ -72,7 +74,7 @@ if ($id) {
             </div>
 
             <div class="form-card">
-                <div class="form-section-title"><span class="material-symbols-outlined text-blue-500">store</span> ข้อมูลสาขา</div>
+                <div class="form-section-title"><span class="material-symbols-outlined">store</span> ข้อมูลสาขา</div>
                 <div>
                     <label>สาขา (ถ้ามี)</label>
                     <input type="text" name="branch" class="input-modern" value="<?php echo htmlspecialchars($bank['branch']); ?>" placeholder="เช่น สาขาสยามพารากอน">
@@ -84,7 +86,7 @@ if ($id) {
         <div class="space-y-6">
             
             <div class="form-card">
-                <div class="form-section-title"><span class="material-symbols-outlined text-purple-500">image</span> โลโก้ธนาคาร</div>
+                <div class="form-section-title"><span class="material-symbols-outlined">image</span> โลโก้ธนาคาร</div>
                 
                 <div class="border-2 border-dashed border-gray-300 rounded-3xl p-6 text-center cursor-pointer hover:border-[#e60000] hover:bg-red-50 transition-all relative overflow-hidden group" id="uploadArea">
                     <input type="file" name="logo" id="fileInput" accept="image/*" class="hidden" onchange="previewImage(this)">
@@ -102,7 +104,7 @@ if ($id) {
             </div>
 
             <div class="form-card">
-                <div class="form-section-title"><span class="material-symbols-outlined text-green-500">qr_code_scanner</span> QR Code ชำระเงิน</div>
+                <div class="form-section-title"><span class="material-symbols-outlined">qr_code_scanner</span> QR Code ชำระเงิน</div>
                 
                 <div class="border-2 border-dashed border-gray-300 rounded-3xl p-6 text-center cursor-pointer hover:border-green-500 hover:bg-green-50 transition-all relative overflow-hidden group" id="uploadQRArea">
                     <input type="file" name="qr_code" id="qrInput" accept="image/*" class="hidden" onchange="previewQR(this)">
@@ -136,8 +138,34 @@ if ($id) {
     </form>
 </div>
 
+<!-- Success Modal -->
+<div id="successModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="continueEditing()"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white rounded-2xl p-8 max-w-md w-full text-center" style="animation: fade-in 0.2s ease-out;">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-3xl text-emerald-600">check_circle</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">บันทึกสำเร็จ!</h3>
+            <p class="text-gray-500 mb-6">ข้อมูลบัญชีธนาคารถูกบันทึกเรียบร้อยแล้ว</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="continueEditing()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">edit</span>
+                    แก้ไขต่อ
+                </button>
+                <button onclick="goToList()" class="px-6 py-3 bg-[#e60000] hover:bg-red-700 text-white rounded-full font-bold text-sm transition-all">
+                    <span class="material-symbols-outlined text-sm align-middle mr-1">list</span>
+                    ไปหน้ารายการ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+let savedBankId = null;
+
 // Click to Upload Logo
 document.getElementById('uploadArea').addEventListener('click', () => document.getElementById('fileInput').click());
 
@@ -187,8 +215,8 @@ function saveBank() {
     .then(res => res.json())
     .then(data => {
         if(data.success) {
-            Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ', showConfirmButton: false, timer: 1000 })
-            .then(() => window.location = 'index.php');
+            savedBankId = data.id || formData.get('id');
+            showSuccessPopup();
         } else {
             Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message });
             btn.disabled = false; 
@@ -200,6 +228,23 @@ function saveBank() {
         btn.disabled = false; 
         btn.innerHTML = '<span class="material-symbols-outlined">save</span> บันทึก';
     });
+}
+
+function showSuccessPopup() {
+    document.getElementById('successModal').classList.remove('hidden');
+}
+
+function continueEditing() {
+    document.getElementById('successModal').classList.add('hidden');
+    if (savedBankId) {
+        window.location.href = 'form.php?id=' + savedBankId;
+    } else {
+        location.reload();
+    }
+}
+
+function goToList() {
+    window.location.href = 'index.php';
 }
 </script>
 

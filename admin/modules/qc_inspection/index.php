@@ -206,13 +206,35 @@ foreach ($categories as $cat) {
         </div>
     </div>
 
+    <!-- Bulk Actions Bar -->
+    <div id="bulkActionsBar" class="hidden bg-[#313131] text-white px-6 py-3 rounded-full mb-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined">check_box</span>
+            <span id="selectedCount">0</span> รายการที่เลือก
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="bulkChangeStatus('passed')" class="bg-[#171717] hover:bg-black px-4 py-2 rounded-full text-sm font-bold flex items-center gap-1 transition-all">
+                <span class="material-symbols-outlined text-base">check_circle</span> ผ่าน QC
+            </button>
+            <button onclick="bulkChangeStatus('rejected')" class="bg-[#171717] hover:bg-black px-4 py-2 rounded-full text-sm font-bold flex items-center gap-1 transition-all">
+                <span class="material-symbols-outlined text-base">cancel</span> ไม่ผ่าน
+            </button>
+            <button onclick="bulkDelete()" class="bg-[#e60000] hover:bg-red-700 px-4 py-2 rounded-full text-sm font-bold flex items-center gap-1 transition-all">
+                <span class="material-symbols-outlined text-base">delete</span> ลบ
+            </button>
+        </div>
+    </div>
+
     <!-- Table -->
-    <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] border-none overflow-hidden flex flex-col min-h-[400px]">
+    <div class="bg-white rounded-[24px] overflow-hidden flex flex-col min-h-[400px]">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50/50 border-b border-gray-100">
                     <tr>
-                        <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider pl-8">สินค้า</th>
+                        <th class="p-5 pl-6 w-12">
+                            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="w-4 h-4 text-[#e60000] rounded focus:ring-0 border-gray-300 cursor-pointer">
+                        </th>
+                        <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">สินค้า</th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">ร้านค้า</th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">ราคา</th>
                         <th class="p-5 text-xs font-extrabold text-gray-400 uppercase tracking-wider">สถานะ QC</th>
@@ -221,12 +243,20 @@ foreach ($categories as $cat) {
                     </tr>
                 </thead>
                 <tbody id="qcTableBody" class="divide-y divide-gray-50">
-                    <tr><td colspan="6" class="p-10 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>
+                    <tr><td colspan="7" class="p-10 text-center text-gray-400">กำลังโหลดข้อมูล...</td></tr>
                 </tbody>
             </table>
         </div>
         
         <div id="paginationControls" class="p-6 border-t border-gray-100 flex justify-end gap-2 mt-auto"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-8 right-8 hidden z-50">
+        <div class="bg-gray-900 text-white px-5 py-3 rounded-full flex items-center gap-2 text-sm font-bold">
+            <span class="material-symbols-outlined text-green-400" id="toastIcon">check_circle</span>
+            <span id="toastText"></span>
+        </div>
     </div>
 </div>
 
@@ -343,13 +373,18 @@ function loadItems(page) {
         });
 }
 
+let selectedIds = [];
+
 function renderTable(items) {
     const tbody = document.getElementById('qcTableBody');
+    selectedIds = [];
+    updateBulkBar();
+    document.getElementById('selectAll').checked = false;
     
     if (items.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" class="p-12 text-center text-gray-400">
+                <td colspan="7" class="p-12 text-center text-gray-400">
                     <span class="material-symbols-outlined text-4xl mb-2 text-gray-300 block">search_off</span>
                     <p class="font-medium">ไม่พบข้อมูลตามเงื่อนไข</p>
                 </td>
@@ -361,21 +396,24 @@ function renderTable(items) {
     items.forEach(item => {
         let statusColor = 'bg-gray-100 text-gray-500';
         let statusIcon = 'pending';
-        if(item.qc_status === 'pending') { statusColor = 'bg-amber-100 text-amber-700'; statusIcon = 'hourglass_empty'; }
-        else if(item.qc_status === 'passed') { statusColor = 'bg-emerald-100 text-emerald-700'; statusIcon = 'check_circle'; }
-        else if(item.qc_status === 'rejected') { statusColor = 'bg-red-100 text-red-700'; statusIcon = 'cancel'; }
+        if(item.qc_status === 'pending') { statusColor = 'bg-gray-200 text-gray-600'; statusIcon = 'hourglass_empty'; }
+        else if(item.qc_status === 'passed') { statusColor = 'bg-gray-800 text-white'; statusIcon = 'check_circle'; }
+        else if(item.qc_status === 'rejected') { statusColor = 'bg-red-100 text-[#e60000]'; statusIcon = 'cancel'; }
 
         const unreadBadge = item.unread_count > 0 
             ? `<span class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">${item.unread_count}</span>` 
             : '';
 
         html += `
-        <tr class="hover:bg-gray-50/80 transition-colors group">
-            <td class="p-5 pl-8">
+        <tr class="hover:bg-gray-50/80 transition-colors group" data-id="${item.id}">
+            <td class="p-5 pl-6">
+                <input type="checkbox" class="row-checkbox w-4 h-4 text-[#e60000] rounded focus:ring-0 border-gray-300 cursor-pointer" value="${item.id}" onchange="toggleRowSelect(${item.id})">
+            </td>
+            <td class="p-5">
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-gray-100 overflow-hidden border border-gray-100 shrink-0 relative">
+                    <div class="w-12 h-12 rounded-2xl bg-gray-100 overflow-hidden shrink-0 relative">
                         <img src="${item.thumb || '../../../assets/images/no-image.png'}" class="w-full h-full object-cover" onerror="this.src='../../../assets/images/no-image.png'">
-                        ${item.qc_status === 'passed' ? '<span class="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 text-white rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-[10px]">check</span></span>' : ''}
+                        ${item.qc_status === 'passed' ? '<span class="absolute bottom-0 right-0 w-4 h-4 bg-gray-800 text-white rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-[10px]">check</span></span>' : ''}
                     </div>
                     <div>
                         <p class="text-sm font-bold text-gray-800 line-clamp-1">${item.name}</p>
@@ -395,21 +433,25 @@ function renderTable(items) {
                 <span class="text-sm font-black text-gray-900">฿${item.price_fmt}</span>
             </td>
             <td class="p-5">
-                <span class="px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wide ${statusColor} flex items-center gap-1 w-fit">
-                    <span class="material-symbols-outlined text-[12px]">${statusIcon}</span>
-                    ${item.qc_status}
-                </span>
+                <div class="relative inline-block">
+                    <select onchange="quickChangeStatus(${item.id}, this.value)" class="appearance-none px-3 py-1.5 pr-7 rounded-full text-[10px] font-black uppercase tracking-wide ${statusColor} cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#e60000]">
+                        <option value="pending" ${item.qc_status === 'pending' ? 'selected' : ''}>PENDING</option>
+                        <option value="passed" ${item.qc_status === 'passed' ? 'selected' : ''}>PASSED</option>
+                        <option value="rejected" ${item.qc_status === 'rejected' ? 'selected' : ''}>REJECTED</option>
+                    </select>
+                    <span class="material-symbols-outlined absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none text-[12px]">expand_more</span>
+                </div>
             </td>
             <td class="p-5">
                 <span class="text-sm text-gray-500">${item.created_at_fmt}</span>
             </td>
             <td class="p-5 text-right pr-8">
                 <div class="flex items-center justify-end gap-2">
-                    <a href="form.php?id=${item.id}" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all shadow-sm relative">
+                    <a href="form.php?id=${item.id}" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-[#e60000] hover:text-white transition-all relative">
                         <span class="material-symbols-outlined text-[18px]">edit</span>
                         ${unreadBadge}
                     </a>
-                    <button onclick="deleteItem(${item.id})" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-red-500 hover:text-white transition-all shadow-sm">
+                    <button onclick="deleteItem(${item.id})" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-red-500 hover:text-white transition-all">
                         <span class="material-symbols-outlined text-[18px]">delete</span>
                     </button>
                 </div>
@@ -419,13 +461,110 @@ function renderTable(items) {
     tbody.innerHTML = html;
 }
 
+function toggleSelectAll() {
+    const checked = document.getElementById('selectAll').checked;
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    selectedIds = [];
+    checkboxes.forEach(cb => {
+        cb.checked = checked;
+        if(checked) selectedIds.push(parseInt(cb.value));
+    });
+    updateBulkBar();
+}
+
+function toggleRowSelect(id) {
+    const idx = selectedIds.indexOf(id);
+    if(idx > -1) {
+        selectedIds.splice(idx, 1);
+    } else {
+        selectedIds.push(id);
+    }
+    updateBulkBar();
+}
+
+function updateBulkBar() {
+    const bar = document.getElementById('bulkActionsBar');
+    const countEl = document.getElementById('selectedCount');
+    if(selectedIds.length > 0) {
+        bar.classList.remove('hidden');
+        countEl.textContent = selectedIds.length;
+    } else {
+        bar.classList.add('hidden');
+    }
+}
+
+function bulkChangeStatus(status) {
+    if(selectedIds.length === 0) return;
+    if(!confirm(`ต้องการเปลี่ยนสถานะ ${selectedIds.length} รายการเป็น "${status}"?`)) return;
+    
+    fetch('api.php?action=bulk_status', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `ids=${selectedIds.join(',')}&status=${status}`
+    }).then(r => r.json()).then(d => {
+        if(d.success) {
+            showToast(`เปลี่ยนสถานะ ${d.count} รายการแล้ว`);
+            loadStats();
+            loadItems(currentPage);
+        } else {
+            showToast(d.message, 'error', 'text-red-400');
+        }
+    });
+}
+
+function bulkDelete() {
+    if(selectedIds.length === 0) return;
+    if(!confirm(`ยืนยันลบ ${selectedIds.length} รายการ? การกระทำนี้ไม่สามารถย้อนกลับได้`)) return;
+    
+    fetch('api.php?action=bulk_delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `ids=${selectedIds.join(',')}`
+    }).then(r => r.json()).then(d => {
+        if(d.success) {
+            showToast(`ลบ ${d.count} รายการแล้ว`);
+            loadStats();
+            loadItems(currentPage);
+        } else {
+            showToast(d.message, 'error', 'text-red-400');
+        }
+    });
+}
+
+function quickChangeStatus(id, status) {
+    fetch('api.php?action=quick_status', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `id=${id}&status=${status}`
+    }).then(r => r.json()).then(d => {
+        if(d.success) {
+            showToast('เปลี่ยนสถานะแล้ว');
+            loadStats();
+            loadItems(currentPage);
+        } else {
+            showToast(d.message, 'error', 'text-red-400');
+        }
+    });
+}
+
+function showToast(text, icon = 'check_circle', iconClass = 'text-green-400') {
+    const el = document.getElementById('toast');
+    document.getElementById('toastText').textContent = text;
+    const ico = document.getElementById('toastIcon');
+    ico.textContent = icon;
+    ico.className = 'material-symbols-outlined ' + iconClass;
+    el.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
 function renderPagination(pg) {
     const container = document.getElementById('paginationControls');
     let html = '';
 
     if (pg.total_pages > 1) {
         html += `<button onclick="loadItems(${pg.current_page - 1})" 
-                 class="px-4 py-2 rounded-full text-sm font-bold transition-all ${pg.current_page > 1 ? 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 shadow-sm' : 'bg-gray-50 text-gray-300 border border-gray-100 cursor-not-allowed'}" 
+                 class="px-4 py-2 rounded-full text-sm font-bold transition-all ${pg.current_page > 1 ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-gray-50 text-gray-300 cursor-not-allowed'}" 
                  ${pg.current_page <= 1 ? 'disabled' : ''}>Prev</button>`;
 
         let startPage = Math.max(1, pg.current_page - 2);
@@ -434,13 +573,13 @@ function renderPagination(pg) {
 
         for (let i = startPage; i <= endPage; i++) {
             let activeClass = i === pg.current_page 
-                ? 'bg-[#e60000] text-white shadow-xs shadow-red-500/30 border border-[#e60000]' 
-                : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50';
+                ? 'bg-[#e60000] text-white' 
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200';
             html += `<button onclick="loadItems(${i})" class="w-9 h-9 rounded-full text-sm font-bold ml-1 transition-all ${activeClass}">${i}</button>`;
         }
 
         html += `<button onclick="loadItems(${pg.current_page + 1})" 
-                 class="px-4 py-2 rounded-full text-sm font-bold ml-1 transition-all ${pg.current_page < pg.total_pages ? 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 shadow-sm' : 'bg-gray-50 text-gray-300 border border-gray-100 cursor-not-allowed'}" 
+                 class="px-4 py-2 rounded-full text-sm font-bold ml-1 transition-all ${pg.current_page < pg.total_pages ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-gray-50 text-gray-300 cursor-not-allowed'}" 
                  ${pg.current_page >= pg.total_pages ? 'disabled' : ''}>Next</button>`;
     }
     

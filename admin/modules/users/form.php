@@ -65,7 +65,6 @@ require_once '../../includes/header.php';
     .form-card {
         background: white;
         border-radius: 24px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.03);
         padding: 24px;
         margin-bottom: 24px;
     }
@@ -209,16 +208,35 @@ require_once '../../includes/header.php';
 <div class="p-6 max-w-7xl mx-auto bg-[#f8fafc]">
     
     <!-- Header -->
-    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white/90 backdrop-blur p-4 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+    <div class="flex justify-between items-center mb-8 sticky top-4 z-20 bg-white/90 backdrop-blur p-4 rounded-full">
         <div class="flex items-center gap-3">
             <a href="index.php" class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-[#e60000] hover:border-[#e60000] transition-colors">
                 <span class="material-symbols-outlined">arrow_back</span>
             </a>
             <h1 class="text-xl font-black text-gray-800"><?php echo $is_edit ? 'แก้ไขข้อมูลสมาชิก' : 'เพิ่มสมาชิกใหม่'; ?></h1>
         </div>
-        <button type="button" id="btnSave" class="bg-[#e60000] hover:bg-[#cc0000] text-white px-8 py-2.5 rounded-full font-bold shadow-lg transition-all flex items-center gap-2 transform hover:-translate-y-0.5">
+        <button type="button" id="btnSave" class="bg-[#e60000] hover:bg-[#cc0000] text-white px-8 py-2.5 rounded-full font-bold transition-all flex items-center gap-2">
             <span class="material-symbols-outlined">save</span> บันทึก
         </button>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div class="bg-white rounded-[24px] p-8 max-w-sm w-full mx-4 text-center">
+            <div class="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="material-symbols-outlined text-emerald-600 text-3xl">check_circle</span>
+            </div>
+            <h3 class="text-xl font-black text-gray-800 mb-2">บันทึกสำเร็จ!</h3>
+            <p class="text-sm text-gray-500 mb-6">ข้อมูลสมาชิกถูกบันทึกเรียบร้อยแล้ว</p>
+            <div class="flex gap-3">
+                <button onclick="continueEditing()" class="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-full font-bold hover:bg-gray-200 transition-all flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-lg">edit</span> แก้ไขต่อ
+                </button>
+                <button onclick="goToList()" class="flex-1 px-4 py-3 bg-[#e60000] text-white rounded-full font-bold hover:bg-[#cc0000] transition-all flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-lg">list</span> ไปหน้ารายการ
+                </button>
+            </div>
+        </div>
     </div>
 
     <form id="userForm" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -690,14 +708,13 @@ require_once '../../includes/header.php';
         .then(res => res.json())
         .then(data => {
             if(data.success) { 
-                alert('บันทึกสำเร็จ!'); 
-                window.location.href = 'index.php'; 
+                document.getElementById('successModal').classList.remove('hidden');
             }
             else { 
                 alert('Error: ' + data.message); 
-                btn.disabled = false; 
-                btn.innerHTML = '<span class="material-symbols-outlined">save</span> บันทึก'; 
             }
+            btn.disabled = false; 
+            btn.innerHTML = '<span class="material-symbols-outlined">save</span> บันทึก'; 
         })
         .catch(err => { 
             console.error(err); 
@@ -706,6 +723,14 @@ require_once '../../includes/header.php';
             btn.innerHTML = '<span class="material-symbols-outlined">save</span> บันทึก'; 
         });
     });
+    
+    function continueEditing() {
+        document.getElementById('successModal').classList.add('hidden');
+    }
+    
+    function goToList() {
+        window.location.href = 'index.php';
+    }
 </script>
 
 <?php require_once '../../includes/footer.php'; ?>

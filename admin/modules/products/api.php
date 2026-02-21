@@ -3,13 +3,20 @@
 session_start();
 require_once '../../../config/database.php';
 require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 if (!isset($_SESSION['admin_logged_in'])) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
     exit();
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'products_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
@@ -747,12 +754,19 @@ if ($action == 'save') {
             $stmt_img->execute([$id, $img['path'], $sort == 0 ? 1 : 0, $sort++, $img['alt']]);
         }
 
-        if (isset($_FILES['new_images'])) {
+        if (isset($_FILES['new_images']) && !empty($_FILES['new_images']['name'][0])) {
             $new_alts = $_POST['new_images_alt'] ?? [];
             for ($i = 0; $i < count($_FILES['new_images']['name']); $i++) {
-                if ($_FILES['new_images']['error'][$i] !== 0) continue;
-                $ext      = pathinfo($_FILES['new_images']['name'][$i], PATHINFO_EXTENSION);
-                $new_name = 'prod_' . uniqid() . '_' . time() . '.' . $ext;
+                if ($_FILES['new_images']['error'][$i] !== UPLOAD_ERR_OK) continue;
+                
+                // Validate each uploaded image
+                $validation = validate_image_upload_multi($_FILES['new_images'], $i);
+                if (!$validation['valid']) {
+                    error_log('Product image upload validation failed: ' . $validation['error']);
+                    continue; // Skip invalid files instead of throwing error
+                }
+                
+                $new_name = generate_safe_filename('prod', $validation['ext']);
                 if (move_uploaded_file($_FILES['new_images']['tmp_name'][$i], $upload_dir . $new_name)) {
                     $path = 'assets/uploads/products/' . $new_name;
                     $stmt_img->execute([$id, $path, $sort == 0 ? 1 : 0, $sort++, $new_alts[$i] ?? '']);

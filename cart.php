@@ -10,6 +10,9 @@ require_once 'includes/functions.php';
 
 // --- 1. CART LOGIC ---
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $_SESSION['cart_error'] = 'เซสชันหมดอายุ กรุณารีเฟรชหน้า';
+    } else {
     $action = $_POST['action'] ?? '';
     $product_id = isset($_POST['product_id']) ? (int)$_POST['product_id'] : 0;
 
@@ -74,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
         header("Location: cart.php");
         exit();
+    }
     }
 }
 
@@ -171,6 +175,7 @@ require_once 'includes/header.php';
                 <?php endif; ?>
 
                 <form action="cart.php" method="POST" id="cartForm">
+                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generate_csrf_token()); ?>">
                     <input type="hidden" name="action" value="update">
                     
                     <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
@@ -315,6 +320,7 @@ require_once 'includes/header.php';
 </main>
 
 <form id="removeForm" action="cart.php" method="POST" class="hidden">
+    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generate_csrf_token()); ?>">
     <input type="hidden" name="action" value="remove">
     <input type="hidden" name="product_id" id="removeId">
 </form>

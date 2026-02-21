@@ -2,13 +2,20 @@
 // admin/modules/qc_inspection/api.php
 session_start();
 require_once '../../../config/database.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 if (!isset($_SESSION['admin_logged_in'])) { 
     echo json_encode(['success' => false, 'message' => 'Unauthorized']); 
     exit(); 
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'qc_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 $admin_id = $_SESSION['admin_id'] ?? 1;
@@ -65,7 +72,8 @@ if ($action == 'stats') {
         
         echo json_encode(['success' => true, 'stats' => $stats]);
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API stats error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการดึงสถิติ']);
     }
     exit;
 }
@@ -167,7 +175,8 @@ if ($action == 'fetch') {
         ]);
 
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API fetch error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการดึงข้อมูล']);
     }
     exit;
 }
@@ -199,7 +208,8 @@ if ($action == 'get_messages') {
         echo json_encode(['success' => true, 'data' => $messages]);
         
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API get_messages error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการดึงข้อความ']);
     }
     exit;
 }
@@ -221,7 +231,8 @@ if ($action == 'send_message') {
         echo json_encode(['success' => true, 'id' => $pdo->lastInsertId()]);
         
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API send_message error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการส่งข้อความ']);
     }
     exit;
 }
@@ -343,17 +354,23 @@ if ($action == 'save') {
         // Start with kept images
         $all_images = $kept_paths;
 
-        // Upload new images
-        if(isset($_FILES['new_images'])) {
+        // Upload new images with validation
+        if(isset($_FILES['new_images']) && !empty($_FILES['new_images']['name'][0])) {
             $new_alts = $_POST['new_images_alt'] ?? [];
             $count = count($_FILES['new_images']['name']);
             for($i=0; $i<$count; $i++) {
-                if($_FILES['new_images']['error'][$i] === 0) {
-                    $ext = pathinfo($_FILES['new_images']['name'][$i], PATHINFO_EXTENSION);
-                    $new_name = 'qc_' . uniqid() . '_' . time() . '.' . $ext;
-                    if(move_uploaded_file($_FILES['new_images']['tmp_name'][$i], $upload_dir . $new_name)) {
-                        $all_images[] = 'assets/uploads/qc/' . $new_name;
-                    }
+                if($_FILES['new_images']['error'][$i] !== UPLOAD_ERR_OK) continue;
+                
+                // Validate image
+                $validation = validate_image_upload_multi($_FILES['new_images'], $i);
+                if(!$validation['valid']) {
+                    error_log('QC image upload validation failed: ' . $validation['error']);
+                    continue;
+                }
+                
+                $new_name = generate_safe_filename('qc', $validation['ext']);
+                if(move_uploaded_file($_FILES['new_images']['tmp_name'][$i], $upload_dir . $new_name)) {
+                    $all_images[] = 'assets/uploads/qc/' . $new_name;
                 }
             }
         }
@@ -386,16 +403,22 @@ if ($action == 'save') {
         // Start with kept checklist images
         $all_checklist_images = $kept_checklist_paths;
 
-        // Upload new checklist images
-        if(isset($_FILES['new_checklist_images'])) {
+        // Upload new checklist images with validation
+        if(isset($_FILES['new_checklist_images']) && !empty($_FILES['new_checklist_images']['name'][0])) {
             $count = count($_FILES['new_checklist_images']['name']);
             for($i=0; $i<$count; $i++) {
-                if($_FILES['new_checklist_images']['error'][$i] === 0) {
-                    $ext = pathinfo($_FILES['new_checklist_images']['name'][$i], PATHINFO_EXTENSION);
-                    $new_name = 'qc_checklist_' . uniqid() . '_' . time() . '.' . $ext;
-                    if(move_uploaded_file($_FILES['new_checklist_images']['tmp_name'][$i], $upload_dir . $new_name)) {
-                        $all_checklist_images[] = 'assets/uploads/qc/' . $new_name;
-                    }
+                if($_FILES['new_checklist_images']['error'][$i] !== UPLOAD_ERR_OK) continue;
+                
+                // Validate image
+                $validation = validate_image_upload_multi($_FILES['new_checklist_images'], $i);
+                if(!$validation['valid']) {
+                    error_log('QC checklist image upload validation failed: ' . $validation['error']);
+                    continue;
+                }
+                
+                $new_name = generate_safe_filename('qc_checklist', $validation['ext']);
+                if(move_uploaded_file($_FILES['new_checklist_images']['tmp_name'][$i], $upload_dir . $new_name)) {
+                    $all_checklist_images[] = 'assets/uploads/qc/' . $new_name;
                 }
             }
         }
@@ -409,7 +432,8 @@ if ($action == 'save') {
 
     } catch (Exception $e) {
         $pdo->rollBack();
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API save error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการบันทึก']);
     }
     exit;
 }
@@ -484,7 +508,8 @@ if ($action == 'approve') {
 
     } catch (Exception $e) {
         $pdo->rollBack();
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API approve error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการอนุมัติ QC']);
     }
     exit;
 }
@@ -502,7 +527,8 @@ if ($action == 'reject') {
 
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API reject error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการปฏิเสธ QC']);
     }
     exit;
 }
@@ -541,7 +567,99 @@ if ($action == 'delete') {
 
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        error_log("QC API delete error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการลบ']);
+    }
+    exit;
+}
+
+// =====================================================
+// ACTION: BULK STATUS (เปลี่ยนสถานะหลายรายการ)
+// =====================================================
+if ($action == 'bulk_status') {
+    try {
+        $ids = array_filter(array_map('intval', explode(',', $_POST['ids'] ?? '')));
+        $status = $_POST['status'] ?? '';
+        
+        if (empty($ids)) throw new Exception('No items selected');
+        if (!in_array($status, ['pending', 'passed', 'rejected'])) throw new Exception('Invalid status');
+        
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("UPDATE qc_inspections SET qc_status = ?, qc_date = NOW() WHERE id IN ($placeholders)");
+        $stmt->execute(array_merge([$status], $ids));
+        
+        echo json_encode(['success' => true, 'count' => $stmt->rowCount()]);
+    } catch (Exception $e) {
+        error_log("QC API bulk_status error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการเปลี่ยนสถานะ']);
+    }
+    exit;
+}
+
+// =====================================================
+// ACTION: BULK DELETE (ลบหลายรายการ)
+// =====================================================
+if ($action == 'bulk_delete') {
+    try {
+        $ids = array_filter(array_map('intval', explode(',', $_POST['ids'] ?? '')));
+        
+        if (empty($ids)) throw new Exception('No items selected');
+        
+        $count = 0;
+        foreach ($ids as $id) {
+            // Delete images
+            $stmt_img = $pdo->prepare("SELECT qc_images, qc_checklist_images FROM qc_inspections WHERE id = ?");
+            $stmt_img->execute([$id]);
+            $img_data = $stmt_img->fetch(PDO::FETCH_ASSOC);
+            
+            if ($img_data) {
+                $images = json_decode($img_data['qc_images'] ?? '[]', true) ?: [];
+                foreach($images as $img) {
+                    $real_path = '../../../' . $img;
+                    if(file_exists($real_path)) unlink($real_path);
+                }
+                
+                $checklist_images = json_decode($img_data['qc_checklist_images'] ?? '[]', true) ?: [];
+                foreach($checklist_images as $img) {
+                    $real_path = '../../../' . $img;
+                    if(file_exists($real_path)) unlink($real_path);
+                }
+            }
+            
+            // Delete messages
+            $pdo->prepare("DELETE FROM qc_messages WHERE qc_id = ?")->execute([$id]);
+            
+            // Delete QC item
+            $pdo->prepare("DELETE FROM qc_inspections WHERE id = ?")->execute([$id]);
+            $count++;
+        }
+        
+        echo json_encode(['success' => true, 'count' => $count]);
+    } catch (Exception $e) {
+        error_log("QC API bulk_delete error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการลบ']);
+    }
+    exit;
+}
+
+// =====================================================
+// ACTION: QUICK STATUS (เปลี่ยนสถานะเร็ว 1 รายการ)
+// =====================================================
+if ($action == 'quick_status') {
+    try {
+        $id = (int)($_POST['id'] ?? 0);
+        $status = $_POST['status'] ?? '';
+        
+        if (!$id) throw new Exception('Missing id');
+        if (!in_array($status, ['pending', 'passed', 'rejected'])) throw new Exception('Invalid status');
+        
+        $pdo->prepare("UPDATE qc_inspections SET qc_status = ?, qc_date = NOW() WHERE id = ?")
+            ->execute([$status, $id]);
+        
+        echo json_encode(['success' => true]);
+    } catch (Exception $e) {
+        error_log("QC API quick_status error: " . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาดในการเปลี่ยนสถานะ']);
     }
     exit;
 }

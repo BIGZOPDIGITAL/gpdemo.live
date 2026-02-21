@@ -3,13 +3,20 @@
 session_start();
 require_once '../../../config/database.php';
 require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 if (!isset($_SESSION['admin_id'])) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
     exit();
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'orders_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $admin_id   = $_SESSION['admin_id'];
 $admin_name = $_SESSION['admin_name'] ?? 'Admin';
@@ -146,7 +153,7 @@ try {
 			exit();
 			
 		} catch (Exception $e) {
-			// Log error
+			error_log('[Orders/verify_slip] Error: ' . $e->getMessage());
 			logAdminAction(
 				$pdo, $admin_id ?? 0,
 				'verify_slip_error',
@@ -156,7 +163,7 @@ try {
 			
 			echo json_encode([
 				'success' => false,
-				'message' => 'เกิดข้อผิดพลาด: ' . $e->getMessage()
+				'message' => 'เกิดข้อผิดพลาดในการตรวจสอบสลิป'
 			]);
 			exit();
 		}
@@ -863,8 +870,123 @@ try {
         exit();
     }
 
+    // INTERNAL NOTES - Get
+    if ($action == 'get_internal_notes') {
+        $order_id = (int)($_GET['order_id'] ?? 0);
+        
+        // Auto-create table if not exists
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `order_internal_notes` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `order_id` int(11) NOT NULL,
+            `admin_id` int(11) NOT NULL,
+            `note` text NOT NULL,
+            `created_at` datetime NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `order_id` (`order_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        
+        $stmt = $pdo->prepare("SELECT n.*, a.name as admin_name 
+                               FROM order_internal_notes n 
+                               LEFT JOIN admins a ON n.admin_id = a.id 
+                               WHERE n.order_id = ? 
+                               ORDER BY n.created_at DESC");
+        $stmt->execute([$order_id]);
+        $notes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($notes as &$n) {
+            $n['created_fmt'] = date('d/m/Y H:i', strtotime($n['created_at']));
+        }
+        echo json_encode(['success' => true, 'notes' => $notes]);
+        exit();
+    }
+
+    // INTERNAL NOTES - Add
+    if ($action == 'add_internal_note') {
+        $order_id = (int)($_POST['order_id'] ?? 0);
+        $note = trim($_POST['note'] ?? '');
+        if (!$note) {
+            echo json_encode(['success' => false, 'message' => 'กรุณากรอกโน้ต']);
+            exit();
+        }
+        $pdo->prepare("INSERT INTO order_internal_notes (order_id, admin_id, note, created_at) VALUES (?, ?, ?, NOW())")
+            ->execute([$order_id, $admin_id, $note]);
+        echo json_encode(['success' => true]);
+        exit();
+    }
+
+    // INTERNAL NOTES - Delete
+    if ($action == 'delete_internal_note') {
+        $note_id = (int)($_POST['note_id'] ?? 0);
+        $pdo->prepare("DELETE FROM order_internal_notes WHERE id = ?")->execute([$note_id]);
+        echo json_encode(['success' => true]);
+        exit();
+    }
+
+    // GET STATS - Charts & Top Lists
+    if ($action == 'get_stats') {
+        // Sales chart - last 7 days
+        $chartStmt = $pdo->query("
+            SELECT DATE(created_at) as date, SUM(total_amount) as total
+            FROM orders 
+            WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+              AND status NOT IN ('cancelled', 'refunded')
+            GROUP BY DATE(created_at)
+            ORDER BY date ASC
+        ");
+        $chartData = $chartStmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $labels = [];
+        $values = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = date('Y-m-d', strtotime("-$i days"));
+            $labels[] = date('d/m', strtotime($date));
+            $found = false;
+            foreach ($chartData as $row) {
+                if ($row['date'] == $date) {
+                    $values[] = (float)$row['total'];
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) $values[] = 0;
+        }
+        
+        // Top products
+        $topProducts = $pdo->query("
+            SELECT p.name, SUM(oi.quantity) as qty
+            FROM order_items oi
+            JOIN products p ON oi.product_id = p.id
+            JOIN orders o ON oi.order_id = o.id
+            WHERE o.created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+              AND o.status NOT IN ('cancelled', 'refunded')
+            GROUP BY oi.product_id
+            ORDER BY qty DESC
+            LIMIT 5
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        
+        // Top customers
+        $topCustomers = $pdo->query("
+            SELECT u.name, COUNT(o.id) as orders
+            FROM orders o
+            JOIN users u ON o.user_id = u.id
+            WHERE o.created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+              AND o.status NOT IN ('cancelled', 'refunded')
+            GROUP BY o.user_id
+            ORDER BY orders DESC
+            LIMIT 5
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        
+        echo json_encode([
+            'success' => true,
+            'chart' => ['labels' => $labels, 'values' => $values],
+            'top_products' => $topProducts,
+            'top_customers' => $topCustomers
+        ]);
+        exit();
+    }
+
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    error_log('[Orders/api] Error in action ' . ($action ?? 'unknown') . ': ' . $e->getMessage());
+    echo json_encode(['success' => false, 'message' => 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง']);
 }
 
 // ==========================================
@@ -879,7 +1001,9 @@ function addOrderTimeline($pdo, $order_id, $event_type, $actor_id, $actor_name, 
                 $title, $description, $icon, $color,
                 $meta ? json_encode($meta) : null
             ]);
-    } catch (Exception $e) {}
+    } catch (Exception $e) {
+        error_log('[Orders/addOrderTimeline] Error: ' . $e->getMessage());
+    }
 }
 
 function fetchOrder($pdo, $order_id) {
@@ -901,7 +1025,9 @@ function logAdminAction($pdo, $admin_id, $action, $target_type, $target_id, $det
     try {
         $pdo->prepare("INSERT INTO admin_logs (admin_id, action, target_type, target_id, details, ip_address, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())")
             ->execute([$admin_id, $action, $target_type, $target_id, $details, $_SERVER['REMOTE_ADDR'] ?? 'UNKNOWN']);
-    } catch (Exception $e) {}
+    } catch (Exception $e) {
+        error_log('[Orders/logAdminAction] Error: ' . $e->getMessage());
+    }
 }
 
 function uploadFile($file, $subfolder) {

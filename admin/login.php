@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     <span class="material-symbols-outlined text-red-500">error</span>
                     <div>
                         <p class="text-sm font-bold">เข้าสู่ระบบไม่สำเร็จ</p>
-                        <p class="text-xs"><?php echo $error; ?></p>
+                        <p class="text-xs"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></p>
                     </div>
                 </div>
             <?php endif; ?>

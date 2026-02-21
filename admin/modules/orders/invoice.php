@@ -139,10 +139,12 @@ body { font-family: 'Sarabun', sans-serif; -webkit-print-color-adjust: exact; pr
                         <span class="text-gray-400 text-xs uppercase font-bold">วันที่</span>
                         <span class="font-medium text-gray-700"><?php echo date('d/m/Y', strtotime($order['created_at'])); ?></span>
                     </div>
+                    <?php if ($order['status'] !== 'pending_slip_check'): ?>
                     <div class="flex justify-end items-center gap-4">
                         <span class="text-gray-400 text-xs uppercase font-bold">สถานะ</span>
                         <span class="font-black text-xs border-2 border-gray-800 text-gray-800 px-3 py-0.5 rounded uppercase tracking-wide"><?php echo htmlspecialchars($order['status']); ?></span>
                     </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

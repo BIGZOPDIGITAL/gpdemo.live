@@ -9,27 +9,32 @@ if (!isset($_SESSION['admin_id'])) { header("Location: ../../login.php"); exit()
 <div class="p-6 md:p-8 bg-[#f8fafc] min-h-screen">
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2"><span class="material-symbols-outlined text-[#e60000]">payments</span> Finance Report</h1>
+        <h1 class="text-2xl font-black text-gray-800 tracking-tight flex items-center gap-2"><span class="material-symbols-outlined text-gray-400">payments</span> Finance Report</h1>
         <p class="text-sm text-gray-400 mt-1">รายได้, Commission, Payout และ Refund</p>
     </div>
-    <button onclick="exportData()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 shadow-sm transition-all">
-        <span class="material-symbols-outlined text-lg">download</span> Export Excel
-    </button>
+    <div class="flex gap-2">
+        <button onclick="exportPDF()" class="bg-white hover:bg-gray-50 text-gray-700 px-4 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 transition-all border border-gray-200">
+            <span class="material-symbols-outlined text-lg">picture_as_pdf</span> PDF
+        </button>
+        <button onclick="exportData()" class="bg-gray-800 hover:bg-gray-900 text-white px-5 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 transition-all">
+            <span class="material-symbols-outlined text-lg">download</span> Excel
+        </button>
+    </div>
 </div>
 
 <!-- Tabs -->
 <div class="flex gap-2 mb-6 overflow-x-auto pb-1 no-scrollbar">
-    <?php $tabs=[['index.php','overview','bar_chart','ภาพรวม'],['sales.php','sales','trending_up','ยอดขาย'],['orders.php','orders','receipt_long','คำสั่งซื้อ'],['sellers.php','sellers','storefront','ร้านค้า'],['finance.php','finance','payments','การเงิน'],['geo.php','geo','location_on','พื้นที่จัดส่ง']]; ?>
+    <?php $tabs=[['index.php','overview','bar_chart','ภาพรวม'],['sales.php','sales','trending_up','ยอดขาย'],['orders.php','orders','receipt_long','คำสั่งซื้อ'],['sellers.php','sellers','storefront','ร้านค้า'],['finance.php','finance','payments','การเงิน'],['geo.php','geo','location_on','พื้นที่จัดส่ง'],['products.php','products','inventory_2','สินค้า'],['customers.php','customers','group','ลูกค้า']]; ?>
     <?php foreach($tabs as [$f,$k,$ic,$lb]): $active=($k==='finance'); ?>
     <a href="<?php echo $f; ?>"
-       class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm shrink-0 transition-all <?php echo $active?'bg-[#e60000] text-white shadow-md shadow-red-500/20':'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'; ?>">
+       class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm shrink-0 transition-all <?php echo $active?'bg-[#e60000] text-white':'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'; ?>">
         <span class="material-symbols-outlined text-lg"><?php echo $ic; ?></span> <?php echo $lb; ?>
     </a>
     <?php endforeach; ?>
 </div>
 
 <!-- Date Filter -->
-<div class="bg-white rounded-[24px] shadow-sm border border-gray-100/80 p-5 mb-6">
+<div class="bg-white rounded-2xl p-5 mb-6">
     <div class="flex flex-wrap items-center gap-3">
         <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">ช่วงเวลา</span>
         <div class="flex gap-2 flex-wrap">
@@ -48,11 +53,11 @@ if (!isset($_SESSION['admin_id'])) { header("Location: ../../login.php"); exit()
 
 <!-- KPI -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6" id="kpiCards">
-    <?php for($i=0;$i<4;$i++): ?><div class="bg-white rounded-[24px] border border-gray-100/80 p-5 animate-pulse"><div class="h-4 bg-gray-100 rounded w-20 mb-3"></div><div class="h-8 bg-gray-100 rounded w-28"></div></div><?php endfor; ?>
+    <?php for($i=0;$i<4;$i++): ?><div class="bg-white rounded-2xl p-5 animate-pulse"><div class="h-4 bg-gray-100 rounded w-20 mb-3"></div><div class="h-8 bg-gray-100 rounded w-28"></div></div><?php endfor; ?>
 </div>
 
 <!-- Main Chart -->
-<div class="bg-white rounded-[24px] shadow-sm border border-gray-100/80 p-6 mb-6">
+<div class="bg-white rounded-2xl p-6 mb-6">
     <div class="flex justify-between items-center mb-4">
         <h3 class="font-bold text-gray-800 flex items-center gap-2"><span class="material-symbols-outlined text-gray-400">stacked_bar_chart</span> Commission vs Payout Trend</h3>
         <div class="flex gap-4 text-xs">
@@ -67,14 +72,14 @@ if (!isset($_SESSION['admin_id'])) { header("Location: ../../login.php"); exit()
 <!-- Payout + Refund Cards -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Payout Summary -->
-    <div class="lg:col-span-2 bg-white rounded-[24px] shadow-sm border border-gray-100/80 p-6">
+    <div class="lg:col-span-2 bg-white rounded-2xl p-6">
         <h3 class="font-bold text-gray-800 mb-5 flex items-center gap-2"><span class="material-symbols-outlined text-gray-400">account_balance_wallet</span> Payout Summary (ทั้งหมด)</h3>
         <div class="space-y-4" id="payoutView">
             <div class="animate-pulse h-20 bg-gray-50 rounded-2xl"></div>
         </div>
     </div>
     <!-- Refund Summary -->
-    <div class="bg-white rounded-[24px] shadow-sm border border-gray-100/80 p-6">
+    <div class="bg-white rounded-2xl p-6">
         <h3 class="font-bold text-gray-800 mb-5 flex items-center gap-2"><span class="material-symbols-outlined text-gray-400">assignment_return</span> Refund ช่วงนี้</h3>
         <div id="refundView"></div>
         <a href="../orders/index.php?status=return_requested" class="mt-5 flex items-center gap-2 text-xs text-[#e60000] font-bold hover:underline">
@@ -104,26 +109,26 @@ function loadData(){
         const gmvMargin=k.gmv>0?((k.commission/k.gmv)*100).toFixed(1):0;
 
         document.getElementById('kpiCards').innerHTML=`
-            <div class="bg-gradient-to-br from-[#e60000] to-red-700 text-white p-5 rounded-[24px] shadow-md shadow-red-500/20 relative overflow-hidden">
+            <div class="bg-gradient-to-br from-[#e60000] to-red-700 text-white p-5 rounded-2xl relative overflow-hidden">
                 <div class="absolute -top-3 -right-3 w-20 h-20 bg-white/10 rounded-full"></div>
                 <span class="material-symbols-outlined text-white/60 text-2xl mb-3 block">paid</span>
                 <p class="text-2xl font-black">${fmt(k.gmv)}</p>
                 <p class="text-xs text-white/70 mt-1">GMV ช่วงนี้</p>
                 <p class="text-xs text-white/50 mt-0.5">${k.orders} orders</p>
             </div>
-            <div class="bg-white p-5 rounded-[24px] border border-gray-100/80 shadow-sm">
-                <span class="material-symbols-outlined text-purple-500 text-2xl mb-2 block">toll</span>
+            <div class="bg-white p-5 rounded-2xl">
+                <span class="material-symbols-outlined text-gray-400 text-2xl mb-2 block">toll</span>
                 <p class="text-2xl font-black text-gray-800">${fmt(k.commission)}</p>
                 <p class="text-xs text-gray-400 mt-1">Commission ที่ได้</p>
                 <div class="mt-1 text-xs">${vs(v.commission_pct)} <span class="text-gray-400">vs ช่วงก่อน</span></div>
             </div>
-            <div class="bg-white p-5 rounded-[24px] border border-gray-100/80 shadow-sm">
-                <span class="material-symbols-outlined text-emerald-500 text-2xl mb-2 block">account_balance_wallet</span>
+            <div class="bg-white p-5 rounded-2xl">
+                <span class="material-symbols-outlined text-gray-400 text-2xl mb-2 block">account_balance_wallet</span>
                 <p class="text-2xl font-black text-gray-800">${fmt(k.payable)}</p>
                 <p class="text-xs text-gray-400 mt-1">จ่ายร้านค้า</p>
             </div>
-            <div class="bg-white p-5 rounded-[24px] border border-gray-100/80 shadow-sm">
-                <span class="material-symbols-outlined text-amber-500 text-2xl mb-2 block">percent</span>
+            <div class="bg-white p-5 rounded-2xl">
+                <span class="material-symbols-outlined text-gray-400 text-2xl mb-2 block">percent</span>
                 <p class="text-2xl font-black text-gray-800">${gmvMargin}%</p>
                 <p class="text-xs text-gray-400 mt-1">Commission Margin</p>
             </div>`;
@@ -166,6 +171,7 @@ function loadData(){
     });
 }
 function exportData(){let u=`api.php?action=export&type=finance&preset=${preset}`;if(dFrom&&dTo)u+=`&date_from=${dFrom}&date_to=${dTo}`;window.location=u;}
+function exportPDF(){let u=`export-pdf.php?type=finance&preset=${preset}`;if(dFrom&&dTo)u+=`&date_from=${dFrom}&date_to=${dTo}`;window.open(u,'_blank');}
 setPreset('month');
 </script>
 <?php require_once '../../includes/footer.php'; ?>

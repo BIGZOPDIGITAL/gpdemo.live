@@ -33,6 +33,9 @@ $error = '';
 
 // --- 3. PROCESS ORDER ---
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = 'เซสชันหมดอายุ กรุณารีเฟรชหน้าและลองใหม่อีกครั้ง';
+    } else {
     try {
         $name        = trim($_POST['name']);
         $phone       = trim($_POST['phone']);
@@ -189,6 +192,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $pdo->rollBack();
         $error = $e->getMessage();
     }
+    }
 }
 
 // --- 4. PREPARE VIEW ---
@@ -239,11 +243,12 @@ require_once 'includes/header.php';
             <?php if($error): ?>
                 <div class="bg-red-50 text-red-600 p-4 rounded-xl flex items-center gap-3 border border-red-100">
                     <span class="material-symbols-outlined">error</span>
-                    <?php echo $error; ?>
+                    <?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?>
                 </div>
             <?php endif; ?>
 
             <form action="checkout.php" method="POST" enctype="multipart/form-data" id="checkoutForm">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(generate_csrf_token()); ?>">
                 
                 <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-8 mb-6">
                     <h3 class="text-lg font-black italic tracking-tighter uppercase mb-6 flex items-center gap-2">

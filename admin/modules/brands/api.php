@@ -3,13 +3,20 @@
 session_start();
 require_once '../../../config/database.php';
 require_once '../../includes/functions.php';
+require_once '../../includes/security.php';
 
-header('Content-Type: application/json');
+set_json_headers();
 
 if (!isset($_SESSION['admin_logged_in'])) { 
     echo json_encode(['success' => false, 'message' => 'Unauthorized']); 
     exit(); 
 }
+
+// Security: Rate Limiting (60 requests/min)
+rate_limit($pdo, 'brands_api');
+
+// Security: CSRF Check for write operations
+csrf_check();
 
 $action = $_GET['action'] ?? '';
 $upload_dir = '../../../assets/uploads/brands/';
@@ -75,15 +82,24 @@ elseif ($action == 'save') {
         $id = $_POST['id'] ?? '';
         $name = trim($_POST['name']);
         
+        // Validate required fields
+        if (empty($name)) {
+            throw new Exception('กรุณากรอกชื่อแบรนด์');
+        }
+        
         // สร้างโฟลเดอร์ถ้ายังไม่มี
-        if(!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
+        if(!is_dir($upload_dir)) mkdir($upload_dir, 0755, true);
 
         $image_path = null;
 
-        // จัดการรูปภาพ
-        if (isset($_FILES['image']) && $_FILES['image']['error'] === 0) {
-            $ext = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION);
-            $new_name = 'brand_' . uniqid() . '.' . $ext;
+        // จัดการรูปภาพ with validation
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $validation = validate_image_upload($_FILES['image']);
+            if (!$validation['valid']) {
+                throw new Exception($validation['error']);
+            }
+            
+            $new_name = generate_safe_filename('brand', $validation['ext']);
             if (move_uploaded_file($_FILES['image']['tmp_name'], $upload_dir . $new_name)) {
                 $image_path = 'assets/uploads/brands/' . $new_name;
                 
@@ -93,7 +109,7 @@ elseif ($action == 'save') {
                     $stmt->execute([$id]);
                     $old_img = $stmt->fetchColumn();
                     if ($old_img && file_exists('../../../' . $old_img)) {
-                        unlink('../../../' . $old_img);
+                        @unlink('../../../' . $old_img);
                     }
                 }
             }
@@ -111,14 +127,15 @@ elseif ($action == 'save') {
             $params[] = $id;
             
             $pdo->prepare($sql)->execute($params);
+            echo json_encode(['success' => true, 'id' => $id]);
 
         } else {
             // Insert
             $sql = "INSERT INTO brands (name, image) VALUES (?, ?)";
             $pdo->prepare($sql)->execute([$name, $image_path]);
+            $newId = $pdo->lastInsertId();
+            echo json_encode(['success' => true, 'id' => $newId]);
         }
-
-        echo json_encode(['success' => true]);
 
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);

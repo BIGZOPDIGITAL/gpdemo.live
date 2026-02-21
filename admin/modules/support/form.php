@@ -75,7 +75,7 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
     <!-- Header -->
     <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-4">
-            <a href="index.php" class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all shadow-sm">
+            <a href="index.php" class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-all">
                 <span class="material-symbols-outlined">arrow_back</span>
             </a>
             <div>
@@ -86,12 +86,12 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
         <div class="flex items-center gap-3">
             <!-- Quick Status Change -->
             <div class="relative" id="statusDropdownWrap">
-                <button onclick="toggleDropdown('statusDropdown')" id="statusBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm transition-all shadow-sm border">
+                <button onclick="toggleDropdown('statusDropdown')" id="statusBtn" class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm transition-all border">
                     <span id="statusIcon" class="material-symbols-outlined text-lg"></span>
                     <span id="statusLabel">-</span>
                     <span class="material-symbols-outlined text-sm">expand_more</span>
                 </button>
-                <div id="statusDropdown" class="hidden absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50">
+                <div id="statusDropdown" class="hidden absolute right-0 top-full mt-2 w-48 bg-white rounded-[20px] border border-gray-100 overflow-hidden z-50">
                     <button onclick="updateStatus('open')" class="w-full px-4 py-3 text-left text-sm font-medium hover:bg-gray-50 flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-orange-400"></span> เปิดใหม่
                     </button>
@@ -116,7 +116,7 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
         
         <!-- Left: Chat Area -->
         <div class="lg:col-span-2">
-            <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col" style="height: calc(100vh - 200px);">
+            <div class="bg-white rounded-[24px] overflow-hidden flex flex-col" style="height: calc(100vh - 200px);">
                 
                 <!-- Chat Messages -->
                 <div id="chatContainer" class="chat-container flex-1 p-6 overflow-y-auto space-y-4">
@@ -141,7 +141,7 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
                                         <span class="material-symbols-outlined text-sm">bolt</span>
                                         ข้อความสำเร็จรูป
                                     </button>
-                                    <div id="cannedDropdown" class="hidden absolute left-0 bottom-full mb-2 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-50 canned-dropdown">
+                                    <div id="cannedDropdown" class="hidden absolute left-0 bottom-full mb-2 w-72 bg-white rounded-[20px] border border-gray-100 overflow-hidden z-50 canned-dropdown">
                                         <div class="p-3 border-b border-gray-100 bg-gray-50">
                                             <p class="text-xs font-bold text-gray-500">เลือกข้อความสำเร็จรูป</p>
                                         </div>
@@ -172,8 +172,8 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
                         <div class="flex gap-3">
                             <textarea name="message" id="messageInput" rows="2" 
                                       placeholder="พิมพ์ข้อความตอบกลับ..." 
-                                      class="flex-1 bg-white border border-gray-200 rounded-2xl px-5 py-3 text-sm font-medium text-gray-700 placeholder-gray-400 focus:ring-2 focus:ring-[#e60000] focus:border-transparent transition-all outline-none resize-none"></textarea>
-                            <button type="submit" id="sendBtn" class="px-6 h-[52px] bg-[#e60000] hover:bg-[#cc0000] text-white rounded-2xl font-bold shadow-lg shadow-red-500/20 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                                      class="flex-1 bg-white border border-gray-200 rounded-full px-5 py-3 text-sm font-medium text-gray-700 placeholder-gray-400 focus:ring-2 focus:ring-[#e60000] focus:border-transparent transition-all outline-none resize-none"></textarea>
+                            <button type="submit" id="sendBtn" class="px-6 h-[52px] bg-[#e60000] hover:bg-[#cc0000] text-white rounded-full font-bold transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                                 <span class="material-symbols-outlined">send</span>
                                 ส่ง
                             </button>
@@ -187,9 +187,9 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
         <div class="space-y-6">
             
             <!-- Customer Info Card -->
-            <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+            <div class="bg-white rounded-[24px] p-6">
                 <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-sm">person</span>
+                    <span class="material-symbols-outlined text-sm text-gray-400">person</span>
                     ข้อมูลลูกค้า
                 </h3>
                 <div id="customerInfo" class="space-y-3">
@@ -198,9 +198,9 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
             </div>
             
             <!-- Ticket Details Card -->
-            <div class="bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+            <div class="bg-white rounded-[24px] p-6">
                 <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-sm">info</span>
+                    <span class="material-symbols-outlined text-sm text-gray-400">info</span>
                     รายละเอียด Ticket
                 </h3>
                 <div class="space-y-4">
@@ -247,9 +247,9 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
             </div>
             
             <!-- Related Order Card (if any) -->
-            <div id="orderCard" class="hidden bg-white rounded-[24px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+            <div id="orderCard" class="hidden bg-white rounded-[24px] p-6">
                 <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-sm">shopping_bag</span>
+                    <span class="material-symbols-outlined text-sm text-gray-400">shopping_bag</span>
                     ออเดอร์ที่เกี่ยวข้อง
                 </h3>
                 <div id="orderInfo" class="space-y-2">
@@ -261,7 +261,7 @@ $admins = $pdo->query("SELECT id, name FROM admins ORDER BY name")->fetchAll();
 </div>
 
 <!-- Toast Notification -->
-<div id="toast" class="hidden fixed bottom-6 right-6 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-50 animate-bounce">
+<div id="toast" class="hidden fixed bottom-6 right-6 bg-gray-900 text-white px-5 py-3 rounded-full flex items-center gap-3 z-50 animate-bounce">
     <span id="toastIcon" class="material-symbols-outlined text-green-400">check_circle</span>
     <span id="toastText" class="font-medium text-sm"></span>
 </div>
@@ -372,7 +372,7 @@ function renderTicketInfo(t) {
     // Customer Info
     document.getElementById('customerInfo').innerHTML = `
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center overflow-hidden">
+            <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
                 ${t.user_avatar ? `<img src="../../../${t.user_avatar}" class="w-full h-full object-cover">` : `<span class="material-symbols-outlined text-2xl text-gray-400">person</span>`}
             </div>
             <div>
@@ -381,12 +381,12 @@ function renderTicketInfo(t) {
             </div>
         </div>
         ${t.user_phone ? `
-            <a href="tel:${t.user_phone}" class="flex items-center gap-2 px-4 py-2.5 bg-gray-100 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-200 transition-all">
+            <a href="tel:${t.user_phone}" class="flex items-center gap-2 px-4 py-2.5 bg-gray-100 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-200 transition-all">
                 <span class="material-symbols-outlined text-lg">call</span>
                 ${t.user_phone}
             </a>
         ` : ''}
-        <a href="../users/form.php?id=${t.user_id}" class="flex items-center gap-2 px-4 py-2.5 bg-blue-50 rounded-xl text-sm font-medium text-blue-600 hover:bg-blue-100 transition-all">
+        <a href="../users/form.php?id=${t.user_id}" class="flex items-center gap-2 px-4 py-2.5 bg-blue-50 rounded-full text-sm font-medium text-blue-600 hover:bg-blue-100 transition-all">
             <span class="material-symbols-outlined text-lg">open_in_new</span>
             ดูโปรไฟล์ลูกค้า
         </a>
@@ -418,7 +418,7 @@ function renderTicketInfo(t) {
                 <span class="text-xs text-gray-400">สถานะ</span>
                 <span class="text-xs font-bold px-2 py-1 rounded-full ${orderStatusColor}">${t.order_status}</span>
             </div>
-            <a href="../orders/detail.php?id=${t.order_id}" class="flex items-center justify-center gap-2 w-full mt-3 px-4 py-2.5 bg-purple-50 rounded-xl text-sm font-bold text-purple-600 hover:bg-purple-100 transition-all">
+            <a href="../orders/detail.php?id=${t.order_id}" class="flex items-center justify-center gap-2 w-full mt-3 px-4 py-2.5 bg-purple-50 rounded-full text-sm font-bold text-purple-600 hover:bg-purple-100 transition-all">
                 <span class="material-symbols-outlined text-lg">receipt_long</span>
                 ดูรายละเอียดออเดอร์
             </a>
