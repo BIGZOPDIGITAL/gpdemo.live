@@ -834,7 +834,7 @@ require_once 'includes/header.php';
                             <input type="hidden" name="action" value="add">
                             <button type="submit" class="w-full bg-[#e60000] hover:bg-red-700 active:scale-[.98] text-white font-black uppercase tracking-tight py-4 rounded-full flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-red-500/20">
                                 <span class="material-symbols-outlined">add_shopping_cart</span>
-                                เพิ่มลงตะกร้า (Secure)
+                                เพิ่มลงตะกร้า
                             </button>
                         </form>
                         <?php else: ?>
