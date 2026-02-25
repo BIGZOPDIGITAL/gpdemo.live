@@ -12,12 +12,12 @@ require_once '../../../config/config.php';
 require_once '../../../config/session.php';
 require_once '../../../includes/functions.php';
 
-// --- [SECURITY] เชื่อมต่อ DB แบบ Read-only ---
+// --- [SECURITY] เชื่อมต่อ DB แบบ Read-only (ใช้จาก Settings หรือ fallback จาก config) ---
 try {
-    $db_host_read = get_setting('ai_db_host');
-    $db_name_read = get_setting('ai_db_name');
-    $db_user_read = get_setting('ai_db_user');
-    $db_pass_read = get_setting('ai_db_pass');     
+    $db_host_read = get_setting('ai_db_host') ?: (defined('AI_DB_HOST') ? AI_DB_HOST : '');
+    $db_name_read = get_setting('ai_db_name') ?: (defined('AI_DB_NAME') ? AI_DB_NAME : '');
+    $db_user_read = get_setting('ai_db_user') ?: (defined('AI_DB_USER') ? AI_DB_USER : '');
+    $db_pass_read = get_setting('ai_db_pass') !== null && get_setting('ai_db_pass') !== '' ? get_setting('ai_db_pass') : (defined('AI_DB_PASS') ? AI_DB_PASS : '');
     if (empty($db_host_read) || empty($db_name_read) || empty($db_user_read)) {
         throw new Exception("กรุณาตั้งค่า AI Database Connection ในเมนู Settings ก่อนใช้งาน");
     }

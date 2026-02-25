@@ -18,22 +18,21 @@ session_start();
 require_once '../../../config/database.php';
 require_once '../../includes/functions.php';
 
-// Read-only DB Connection for AI
+// Read-only DB Connection for AI (ใช้จาก Settings หรือ fallback จาก config)
 try {
-    $db_host_read = get_setting('ai_db_host');
-    $db_name_read = get_setting('ai_db_name');
-    $db_user_read = get_setting('ai_db_user');
-    $db_pass_read = get_setting('ai_db_pass');
+    $db_host_read = get_setting('ai_db_host') ?: (defined('AI_DB_HOST') ? AI_DB_HOST : '');
+    $db_name_read = get_setting('ai_db_name') ?: (defined('AI_DB_NAME') ? AI_DB_NAME : '');
+    $db_user_read = get_setting('ai_db_user') ?: (defined('AI_DB_USER') ? AI_DB_USER : '');
+    $db_pass_read = get_setting('ai_db_pass') !== null && get_setting('ai_db_pass') !== '' ? get_setting('ai_db_pass') : (defined('AI_DB_PASS') ? AI_DB_PASS : '');
     
     if (empty($db_host_read) || empty($db_name_read) || empty($db_user_read)) {
-        // Fallback to main connection
         $pdo_read = $pdo;
     } else {
         $pdo_read = new PDO("mysql:host=$db_host_read;dbname=$db_name_read;charset=utf8", $db_user_read, $db_pass_read);
         $pdo_read->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
 } catch (PDOException $e) {
-    $pdo_read = $pdo; // Fallback
+    $pdo_read = $pdo;
 }
 
 header('Content-Type: application/json; charset=utf-8');

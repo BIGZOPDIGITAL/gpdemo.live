@@ -1,5 +1,5 @@
 ================================================================================
-PROJECT BLUEPRINT: GP.PARTS (Premium Motorcycle Parts Marketplace)
+PROJECT: gpdemo.live — GP.PARTS (Premium Motorcycle Parts Marketplace)
 ================================================================================
 VERSION: 4.1 (Enterprise Edition - Full Specification + Order First Update)
 TYPE: Consignment & Fulfillment Marketplace (รับฝากขาย + คนกลาง + ตรวจสภาพ)

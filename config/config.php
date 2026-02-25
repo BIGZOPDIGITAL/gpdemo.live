@@ -1,15 +1,20 @@
 <?php
 // config/config.php
 
-// 1. ตั้งค่า Database Connection
+// 1. ตั้งค่า Database Connection (คิวรี่หลัก)
 define('DB_HOST', 'localhost');
-define('DB_USER', 'bigzdemo_gp'); 
-define('DB_PASS', '1gq6X2kh%TyOisp@');    
-define('DB_NAME', 'bigzdemo_gp');
+define('DB_USER', 'bigzdemo_gplive');
+define('DB_PASS', 's05I@sc%JgUosc6t');
+define('DB_NAME', 'bigzdemo_gplive');
 define('DB_CHARSET', 'utf8mb4');
 
+// 2. ตั้งค่า AI Database (ใช้เมื่อยังไม่ได้ตั้งค่าใน Settings)
+define('AI_DB_HOST', 'localhost');
+define('AI_DB_NAME', 'bigzdemo_gpliveai');
+define('AI_DB_USER', 'bigzdemo_gpliveai');
+define('AI_DB_PASS', 'r7k&7P6b9');
 
-define('BASE_URL', 'https://bigzdemo18.live'); 
+define('BASE_URL', 'https://gpdemo.live'); 
 
 
 define('SITE_URL', BASE_URL); 
