@@ -8,6 +8,7 @@ session_start();
 require_once '../config/config.php';
 require_once '../config/database.php';
 require_once '../includes/functions.php';
+require_once '../includes/login_log.php';
 require_once '../config/oauth_config.php';
 
 // Check if LINE OAuth is enabled
@@ -92,6 +93,7 @@ try {
         $_SESSION['user_name'] = $user['name'];
         $_SESSION['user_role'] = $user['role'];
         $_SESSION['user_avatar'] = $user['profile_image'] ?? $picture;
+        log_login($pdo, 'user', $user['id'], $user['email'], 'line');
         
     } else {
         // New user - create account
@@ -118,6 +120,7 @@ try {
         $_SESSION['user_name'] = $display_name;
         $_SESSION['user_role'] = 'buyer';
         $_SESSION['user_avatar'] = $picture;
+        log_login($pdo, 'user', $new_user_id, $email, 'line');
     }
     
     // Redirect

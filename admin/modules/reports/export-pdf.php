@@ -39,7 +39,8 @@ $titles = [
     'finance' => 'รายงานการเงิน',
     'products' => 'รายงานสินค้า',
     'customers' => 'รายงานลูกค้า',
-    'geo' => 'รายงานพื้นที่จัดส่ง'
+    'geo' => 'รายงานพื้นที่จัดส่ง',
+    'devices' => 'รายงานอุปกรณ์ลูกค้า'
 ];
 
 $title = $titles[$type] ?? 'รายงาน';
@@ -97,6 +98,24 @@ try {
         
         $top = $pdo->query("SELECT u.name, u.email, COUNT(o.id) orders, SUM(o.total_amount) ltv FROM users u JOIN orders o ON o.user_id=u.id WHERE o.status='completed' GROUP BY u.id ORDER BY ltv DESC LIMIT 10");
         $data['top_customers'] = $top->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    if ($type === 'devices') {
+        $baseWhere = "login_type = 'user' AND DATE(created_at) BETWEEN ? AND ?";
+        $kpiQ = $pdo->prepare("SELECT COUNT(*) total_logins, COUNT(DISTINCT user_id) unique_users FROM login_logs WHERE $baseWhere");
+        $kpiQ->execute([$from, $to]);
+        $data['summary'] = $kpiQ->fetch(PDO::FETCH_ASSOC);
+        $topB = $pdo->prepare("SELECT COALESCE(browser,'ไม่ระบุ') name, COUNT(*) cnt FROM login_logs WHERE $baseWhere GROUP BY browser ORDER BY cnt DESC LIMIT 10");
+        $topB->execute([$from, $to]);
+        $data['browsers'] = $topB->fetchAll(PDO::FETCH_ASSOC);
+        $topP = $pdo->prepare("SELECT COALESCE(platform,'ไม่ระบุ') name, COUNT(*) cnt FROM login_logs WHERE $baseWhere GROUP BY platform ORDER BY cnt DESC LIMIT 10");
+        $topP->execute([$from, $to]);
+        $data['platforms'] = $topP->fetchAll(PDO::FETCH_ASSOC);
+        $methodLabels = ['form'=>'ฟอร์ม','google'=>'Google','line'=>'LINE'];
+        $topM = $pdo->prepare("SELECT COALESCE(login_method,'form') name, COUNT(*) cnt FROM login_logs WHERE $baseWhere GROUP BY login_method ORDER BY cnt DESC");
+        $topM->execute([$from, $to]);
+        $data['methods'] = $topM->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($data['methods'] as &$m) { $m['label'] = $methodLabels[$m['name']] ?? $m['name']; }
     }
     
 } catch (Exception $e) {
@@ -337,6 +356,76 @@ try {
             <td class="text-right font-bold text-red"><?= fmt($c['ltv']) ?></td>
         </tr>
         <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+<?php endif; ?>
+
+<?php if ($type === 'devices'): ?>
+<div class="kpi-grid">
+    <div class="kpi-card primary">
+        <div class="value"><?= fmtN($data['summary']['total_logins'] ?? 0) ?></div>
+        <div class="label">ครั้งที่ Login (ลูกค้า)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="value"><?= fmtN($data['summary']['unique_users'] ?? 0) ?></div>
+        <div class="label">User ไม่ซ้ำ</div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">เบราว์เซอร์</div>
+    <table>
+        <thead><tr><th>#</th><th>เบราว์เซอร์</th><th class="text-right">จำนวน</th></tr></thead>
+        <tbody>
+        <?php foreach (($data['browsers'] ?? []) as $i => $b): ?>
+        <tr>
+            <td class="font-bold"><?= $i + 1 ?></td>
+            <td><?= htmlspecialchars($b['name']) ?></td>
+            <td class="text-right"><?= fmtN($b['cnt']) ?></td>
+        </tr>
+        <?php endforeach; ?>
+        <?php if (empty($data['browsers'])): ?>
+        <tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:20px;">ไม่มีข้อมูล</td></tr>
+        <?php endif; ?>
+        </tbody>
+    </table>
+</div>
+
+<div class="section">
+    <div class="section-title">แพลตฟอร์ม (OS)</div>
+    <table>
+        <thead><tr><th>#</th><th>แพลตฟอร์ม</th><th class="text-right">จำนวน</th></tr></thead>
+        <tbody>
+        <?php foreach (($data['platforms'] ?? []) as $i => $p): ?>
+        <tr>
+            <td class="font-bold"><?= $i + 1 ?></td>
+            <td><?= htmlspecialchars($p['name']) ?></td>
+            <td class="text-right"><?= fmtN($p['cnt']) ?></td>
+        </tr>
+        <?php endforeach; ?>
+        <?php if (empty($data['platforms'])): ?>
+        <tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:20px;">ไม่มีข้อมูล</td></tr>
+        <?php endif; ?>
+        </tbody>
+    </table>
+</div>
+
+<div class="section">
+    <div class="section-title">วิธีเข้าสู่ระบบ</div>
+    <table>
+        <thead><tr><th>#</th><th>วิธีเข้า</th><th class="text-right">จำนวน</th></tr></thead>
+        <tbody>
+        <?php foreach (($data['methods'] ?? []) as $i => $m): ?>
+        <tr>
+            <td class="font-bold"><?= $i + 1 ?></td>
+            <td><?= htmlspecialchars($m['label'] ?? $m['name']) ?></td>
+            <td class="text-right"><?= fmtN($m['cnt']) ?></td>
+        </tr>
+        <?php endforeach; ?>
+        <?php if (empty($data['methods'])): ?>
+        <tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:20px;">ไม่มีข้อมูล</td></tr>
+        <?php endif; ?>
         </tbody>
     </table>
 </div>

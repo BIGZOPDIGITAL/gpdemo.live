@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once '../config/database.php';
+require_once '../includes/login_log.php';
 
 // ถ้า Login อยู่แล้ว ให้ดีดไปหน้า Dashboard
 if (isset($_SESSION['admin_logged_in'])) {
@@ -42,6 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 // อัปเดตเวลา Login ล่าสุด
                 $updateStmt = $pdo->prepare("UPDATE admins SET last_login = NOW() WHERE id = ?");
                 $updateStmt->execute([$admin['id']]);
+
+                // Log การ Login (ใคร, เบราว์เซอร์, IP)
+                log_login($pdo, 'admin', $admin['id'], $admin['username'] ?? $admin['email'] ?? '', 'form');
 
                 header("Location: index.php");
                 exit();

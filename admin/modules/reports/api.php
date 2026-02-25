@@ -322,11 +322,12 @@ if ($action === 'export') {
     header('Pragma: no-cache');
     header('Expires: 0');
 
-    $titles = ['overview'=>'ภาพรวม','sales'=>'ยอดขาย','orders'=>'คำสั่งซื้อ','sellers'=>'ร้านค้า','finance'=>'การเงิน','products'=>'สินค้า','customers'=>'ลูกค้า'];
+    $titles = ['overview'=>'ภาพรวม','sales'=>'ยอดขาย','orders'=>'คำสั่งซื้อ','sellers'=>'ร้านค้า','finance'=>'การเงิน','products'=>'สินค้า','customers'=>'ลูกค้า','devices'=>'อุปกรณ์ลูกค้า'];
     $label = $titles[$type] ?? $type;
 
     $queries = [
         'overview' => ["SELECT o.order_number `เลข Order`, DATE_FORMAT(o.created_at,'%d/%m/%Y') `วันที่`, u.name `ลูกค้า`, u.phone `เบอร์โทร`, o.total_amount `ยอดรวม`, o.status `สถานะ`, COALESCE(SUM(oi.commission_fee),0) `Commission`, COALESCE(SUM(oi.seller_earning),0) `ร้านค้าได้รับ` FROM orders o LEFT JOIN users u ON o.user_id=u.id LEFT JOIN order_items oi ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? GROUP BY o.id ORDER BY o.created_at DESC", [$from,$to]],
+        'devices' => ["SELECT DATE_FORMAT(created_at,'%d/%m/%Y %H:%i') `วันเวลา`, identifier `ตัวระบุ`, ip_address `IP`, COALESCE(browser,'-') `เบราว์เซอร์`, COALESCE(platform,'-') `แพลตฟอร์ม`, CASE login_method WHEN 'form' THEN 'ฟอร์ม' WHEN 'google' THEN 'Google' WHEN 'line' THEN 'LINE' ELSE COALESCE(login_method,'-') END `วิธีเข้า` FROM login_logs WHERE login_type='user' AND DATE(created_at) BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 10000", [$from,$to]],
         'sales' => ["SELECT o.order_number `เลข Order`, DATE_FORMAT(o.created_at,'%d/%m/%Y') `วันที่`, u.name `ลูกค้า`, o.total_amount `ยอดรวม`, o.status `สถานะ`, COALESCE(SUM(oi.commission_fee),0) `Commission`, COALESCE(SUM(oi.seller_earning),0) `ร้านค้าได้รับ` FROM orders o LEFT JOIN users u ON o.user_id=u.id LEFT JOIN order_items oi ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status IN ('completed','shipping','paid') GROUP BY o.id ORDER BY o.created_at DESC", [$from,$to]],
         'orders' => ["SELECT o.order_number `เลข Order`, DATE_FORMAT(o.created_at,'%d/%m/%Y %H:%i') `วันที่สั่ง`, u.name `ลูกค้า`, u.phone `เบอร์โทร`, o.total_amount `ยอดรวม`, o.status `สถานะ`, o.shipping_provider `ขนส่ง`, o.tracking_number `Tracking` FROM orders o LEFT JOIN users u ON o.user_id=u.id WHERE DATE(o.created_at) BETWEEN ? AND ? ORDER BY o.created_at DESC", [$from,$to]],
         'sellers' => ["SELECT COALESCE(u.shop_name,u.name) `ร้านค้า`, u.name `ชื่อเจ้าของ`, COUNT(DISTINCT o.id) `จำนวน Order`, COALESCE(SUM(oi.seller_earning),0) `ยอดรับ`, COALESCE(SUM(oi.commission_fee),0) `Commission GP`, COALESCE(SUM(CASE WHEN oi.payout_status='pending' THEN oi.seller_earning ELSE 0 END),0) `รอโอน` FROM users u JOIN order_items oi ON oi.seller_id=u.id JOIN orders o ON oi.order_id=o.id WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status='completed' GROUP BY u.id ORDER BY `ยอดรับ` DESC", [$from,$to]],
@@ -445,6 +446,74 @@ if ($action === 'geo') {
         'districts'  => array_values($distQ->fetchAll(PDO::FETCH_ASSOC)),
         'providers'  => $providerQ->fetchAll(PDO::FETCH_ASSOC),
         'zipcodes'   => $zipQ->fetchAll(PDO::FETCH_ASSOC),
+    ]); exit();
+}
+
+// ─────────────────────────────────────────
+// DEVICES REPORT (วิเคราะห์อุปกรณ์ลูกค้าจาก login_logs)
+// ─────────────────────────────────────────
+if ($action === 'devices') {
+    [$from,$to,$preset] = getDateRange();
+    [$pf,$pt] = prevPeriod($from,$to);
+
+    $baseWhere = "login_type = 'user' AND DATE(created_at) BETWEEN ? AND ?";
+    $params = [$from, $to];
+
+    // KPI: จำนวนครั้งที่ login, จำนวน user ไม่ซ้ำ, เบราว์เซอร์/แพลตฟอร์มที่ใช้มากสุด
+    $kpiQ = $pdo->prepare("SELECT COUNT(*) total_logins, COUNT(DISTINCT user_id) unique_users FROM login_logs WHERE $baseWhere");
+    $kpiQ->execute($params);
+    $kpi = $kpiQ->fetch(PDO::FETCH_ASSOC);
+    $kpi['total_logins'] = (int)($kpi['total_logins'] ?? 0);
+    $kpi['unique_users'] = (int)($kpi['unique_users'] ?? 0);
+
+    $prevQ = $pdo->prepare("SELECT COUNT(*) total_logins, COUNT(DISTINCT user_id) unique_users FROM login_logs WHERE login_type = 'user' AND DATE(created_at) BETWEEN ? AND ?");
+    $prevQ->execute([$pf, $pt]);
+    $prev = $prevQ->fetch(PDO::FETCH_ASSOC);
+    $kpi['logins_pct'] = pct($kpi['total_logins'], $prev['total_logins'] ?? 0);
+    $kpi['users_pct'] = pct($kpi['unique_users'], $prev['unique_users'] ?? 0);
+
+    $topBrowserQ = $pdo->prepare("SELECT COALESCE(browser,'ไม่ระบุ') b FROM login_logs WHERE $baseWhere GROUP BY browser ORDER BY COUNT(*) DESC LIMIT 1");
+    $topBrowserQ->execute($params);
+    $kpi['top_browser'] = $topBrowserQ->fetchColumn() ?: '-';
+
+    $topPlatformQ = $pdo->prepare("SELECT COALESCE(platform,'ไม่ระบุ') p FROM login_logs WHERE $baseWhere GROUP BY platform ORDER BY COUNT(*) DESC LIMIT 1");
+    $topPlatformQ->execute($params);
+    $kpi['top_platform'] = $topPlatformQ->fetchColumn() ?: '-';
+
+    // เบราว์เซอร์
+    $browserQ = $pdo->prepare("SELECT COALESCE(browser,'ไม่ระบุ') name, COUNT(*) cnt FROM login_logs WHERE $baseWhere GROUP BY browser ORDER BY cnt DESC");
+    $browserQ->execute($params);
+    $browsers = $browserQ->fetchAll(PDO::FETCH_ASSOC);
+
+    // แพลตฟอร์ม (OS/Device)
+    $platformQ = $pdo->prepare("SELECT COALESCE(platform,'ไม่ระบุ') name, COUNT(*) cnt FROM login_logs WHERE $baseWhere GROUP BY platform ORDER BY cnt DESC");
+    $platformQ->execute($params);
+    $platforms = $platformQ->fetchAll(PDO::FETCH_ASSOC);
+
+    // วิธีเข้า (form / google / line)
+    $methodQ = $pdo->prepare("SELECT COALESCE(login_method,'form') name, COUNT(*) cnt FROM login_logs WHERE $baseWhere GROUP BY login_method ORDER BY cnt DESC");
+    $methodQ->execute($params);
+    $methods = $methodQ->fetchAll(PDO::FETCH_ASSOC);
+    $methodLabels = ['form'=>'ฟอร์ม','google'=>'Google','line'=>'LINE'];
+    foreach ($methods as &$m) { $m['label'] = $methodLabels[$m['name']] ?? $m['name']; }
+
+    // เทรนด์ login ต่อวัน
+    $days = (strtotime($to)-strtotime($from))/86400+1;
+    $lbl = $days <= 31 ? '%d/%m' : ($days <= 92 ? 'W%u' : '%m/%Y');
+    $grp = $days <= 31 ? '%d/%m/%Y' : ($days <= 92 ? '%u/%Y' : '%m/%Y');
+    $trendQ = $pdo->prepare("SELECT DATE_FORMAT(created_at,?) label, COUNT(*) logins, COUNT(DISTINCT user_id) users FROM login_logs WHERE $baseWhere GROUP BY DATE_FORMAT(created_at,?) ORDER BY MIN(created_at)");
+    $trendQ->execute([$lbl, $from, $to, $grp]);
+    $trendRows = $trendQ->fetchAll(PDO::FETCH_ASSOC);
+    $trend = [];
+    foreach ($trendRows as $r) { $trend[] = ['label'=>$r['label'],'logins'=>(int)$r['logins'],'users'=>(int)$r['users']]; }
+
+    echo json_encode(['success'=>true,
+        'period' => ['from'=>$from,'to'=>$to,'preset'=>$preset],
+        'kpi' => $kpi,
+        'browsers' => array_values($browsers),
+        'platforms' => array_values($platforms),
+        'methods' => array_values($methods),
+        'trend' => $trend
     ]); exit();
 }
 

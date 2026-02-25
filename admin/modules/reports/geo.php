@@ -42,6 +42,7 @@ if (!isset($_SESSION['admin_id'])) { header("Location: ../../login.php"); exit()
         ['geo.php',     'geo',      'location_on',  'พื้นที่จัดส่ง'],
         ['products.php','products', 'inventory_2',  'สินค้า'],
         ['customers.php','customers','group',       'ลูกค้า'],
+        ['devices.php', 'devices',  'devices',      'อุปกรณ์'],
     ];
     foreach ($tabs as [$f,$k,$ic,$lb]):
         $active = $k === 'geo';

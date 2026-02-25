@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/google-oauth-helper.php';
+require_once __DIR__ . '/../includes/login_log.php';
 
 // ========================================
 // LOAD GOOGLE CREDENTIALS FROM DATABASE
@@ -98,6 +99,9 @@ try {
 // ========================================
 
 login_user($user);
+
+// Log การ Login (User, Google)
+log_login($pdo, 'user', $user['id'], $user['email'], 'google');
 
 // ========================================
 // REDIRECT TO HOME

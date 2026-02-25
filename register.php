@@ -4,10 +4,9 @@
  * Design: Clean Card (No border top), Capsule UI
  */
 session_start();
-require_once 'config/config.php';
-require_once 'config/database.php';
-require_once 'includes/functions.php';
-require_once 'config/oauth_config.php'; // ← ใช้ไฟล์เดียวพอ!
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/functions.php';
 
 if (is_logged_in()) {
     header("Location: index.php");
@@ -17,10 +16,17 @@ if (is_logged_in()) {
 $error = '';
 
 // ========================================
-// OAUTH SETUP (Google + LINE)
+// OAUTH SETUP (Google + LINE) - โหลดแบบไม่ให้ error ล้มทั้งหน้า
 // ========================================
-$google_login_url = get_google_auth_url(); // จาก oauth_config.php
-$line_login_url = get_line_auth_url(); // จาก oauth_config.php
+$google_login_url = null;
+$line_login_url = null;
+try {
+    require_once __DIR__ . '/config/oauth_config.php';
+    $google_login_url = get_google_auth_url();
+    $line_login_url = get_line_auth_url();
+} catch (Throwable $e) {
+    error_log('Register OAuth config: ' . $e->getMessage());
+}
 // ========================================
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -68,10 +74,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $error = 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง';
         }
     }
+    }
 }
 
 $page_title = "สมัครสมาชิก | GP.Parts";
-require_once 'includes/header.php';
+require_once __DIR__ . '/includes/header.php';
 ?>
 
 <div class="min-h-[90vh] flex items-center justify-center p-4 bg-[#f8fafc] font-sans">
@@ -268,4 +275,4 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php require_once __DIR__ . '/includes/footer.php'; ?>

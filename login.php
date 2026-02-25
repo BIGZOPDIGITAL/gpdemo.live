@@ -7,6 +7,7 @@ session_start();
 require_once 'config/config.php';
 require_once 'config/database.php';
 require_once 'includes/functions.php';
+require_once 'includes/login_log.php';
 require_once 'config/oauth_config.php'; // ← ใช้ไฟล์เดียวพอ!
 
 if (is_logged_in()) {
@@ -47,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $_SESSION['user_name'] = $user['name'];
                 $_SESSION['user_role'] = $user['role'];
                 $_SESSION['user_avatar'] = !empty($user['profile_image']) ? $user['profile_image'] : null;
+                log_login($pdo, 'user', $user['id'], $user['email'], 'form');
                 header("Location: $redirect_url");
                 exit();
             } else {

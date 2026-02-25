@@ -200,6 +200,11 @@ $settings_upload_path = '/assets/uploads/settings/';
             <span class="sidebar-text text-sm font-medium">ตั้งค่าระบบ</span>
         </a>
 
+        <a href="<?php echo ADMIN_URL; ?>/modules/login_logs/index.php" data-tooltip="Login Logs" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-full text-white transition-colors <?php echo (strpos($current_path, '/login_logs/') !== false) ? 'bg-red-600 text-white shadow-md' : 'hover:bg-gray-800 hover:text-white'; ?>">
+            <span class="material-symbols-outlined">history</span>
+            <span class="sidebar-text text-sm font-medium">Login Logs</span>
+        </a>
+
         <a href="<?php echo ADMIN_URL; ?>/logout.php" data-tooltip="Logout" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-full transition-colors text-red-400 hover:bg-red-900/20 hover:text-red-300 mt-10 mb-4">
             <span class="material-symbols-outlined">logout</span>
             <span class="sidebar-text text-sm font-medium">Logout</span>

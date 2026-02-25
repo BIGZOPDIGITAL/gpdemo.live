@@ -31,7 +31,7 @@ if ($ft_tiktok)   $socials[] = ['fa-tiktok',      $ft_tiktok,   'TikTok'];
 // ถ้าไม่มี social links ก็ปล่อย array ว่าง (จะซ่อน section)
 ?>
 
-<footer class="bg-[#0f0f0f] text-gray-400 py-16 px-4 md:px-8 mt-20 border-t border-gray-800 font-sans">
+<footer class="bg-[#0f0f0f] text-gray-400 py-16 px-4 md:px-8 mt-0 border-t border-gray-800 font-sans">
     <div class="max-w-[1440px] mx-auto">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
 
